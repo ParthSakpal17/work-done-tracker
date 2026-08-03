@@ -143,18 +143,58 @@ export const suggestionSchema = z.object({
 });
 export type Suggestion = z.infer<typeof suggestionSchema>;
 
+export const weakSectionSchema = z.object({
+  section: z.string(),
+  issue: z.string(),
+  severity: z.enum(["high", "medium", "low"]),
+});
+export type WeakSection = z.infer<typeof weakSectionSchema>;
+
+/** Every score dimension the scorecard renders, keyed as the AI returns them. */
+export const SCORE_KEYS = [
+  "ats_score",
+  "keyword_score",
+  "skills_score",
+  "experience_score",
+  "education_score",
+  "project_score",
+  "grammar_score",
+  "formatting_score",
+  "readability_score",
+  "action_verb_score",
+] as const;
+export type ScoreKey = (typeof SCORE_KEYS)[number];
+
+const score = z.number().int().min(0).max(100);
+const textList = z.array(z.string());
+
+/**
+ * Provider-agnostic analysis payload. Kept flat and bound-free so any provider
+ * (OpenAI, Gemini, Claude, DeepSeek, Ollama) can satisfy it.
+ */
 export const analysisResultSchema = z.object({
-  ats_score: z.number().int().min(0).max(100),
-  keyword_score: z.number().int().min(0).max(100),
-  skills_score: z.number().int().min(0).max(100),
-  experience_score: z.number().int().min(0).max(100),
-  education_score: z.number().int().min(0).max(100),
-  matched_keywords: z.array(z.string()).max(60),
-  missing_keywords: z.array(z.string()).max(60),
-  suggestions: z.array(suggestionSchema).max(12),
+  ats_score: score,
+  keyword_score: score,
+  skills_score: score,
+  experience_score: score,
+  education_score: score,
+  project_score: score,
+  grammar_score: score,
+  formatting_score: score,
+  readability_score: score,
+  action_verb_score: score,
+  matched_keywords: textList,
+  missing_keywords: textList,
+  missing_skills: textList,
+  strengths: textList,
+  weaknesses: textList,
+  weak_sections: z.array(weakSectionSchema),
+  suggestions: z.array(suggestionSchema),
+  priority_improvements: z.array(suggestionSchema),
   summary: z.string(),
 });
 export type AnalysisResult = z.infer<typeof analysisResultSchema>;
+
 
 export const profileSchema = z.object({
   fullName: z.string().trim().max(120).optional().or(z.literal("")),

@@ -1,6 +1,8 @@
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 
+import { scoreDimensions } from "@/lib/analysis/scorecard";
 import type { AnalysisRecord } from "@/lib/dto";
+
 
 const INK = rgb(0.11, 0.14, 0.17);
 const MUTED = rgb(0.42, 0.46, 0.5);
@@ -148,17 +150,12 @@ export async function buildAnalysisReportPdf(analysis: AnalysisRecord): Promise<
     color: INK,
   });
 
-  const breakdown: Array<[string, number]> = [
-    ["Keywords", analysis.keywordScore],
-    ["Skills", analysis.skillsScore],
-    ["Experience", analysis.experienceScore],
-    ["Education", analysis.educationScore],
-  ];
+  const headlineBreakdown = scoreDimensions(analysis, "match").slice(0, 4);
   let bx = MARGIN + CONTENT_W - 200;
   let by = y - 24;
-  for (const [label, value] of breakdown) {
-    page.drawText(label, { x: bx, y: by, size: 9, font: regular, color: MUTED });
-    const valueLabel = `${value}`;
+  for (const dimension of headlineBreakdown) {
+    page.drawText(dimension.label, { x: bx, y: by, size: 9, font: regular, color: MUTED });
+    const valueLabel = `${dimension.score}`;
     page.drawText(valueLabel, {
       x: bx + 170 - bold.widthOfTextAtSize(valueLabel, 9),
       y: by,
@@ -175,6 +172,49 @@ export async function buildAnalysisReportPdf(analysis: AnalysisRecord): Promise<
   sectionHeading("Summary");
   drawText(analysis.summary, { gap: 4 });
 
+  sectionHeading("Full scorecard");
+  for (const dimension of scoreDimensions(analysis)) {
+    ensureSpace(18);
+    page.drawText(dimension.label, { x: MARGIN, y: y - 10, size: 10, font: regular, color: INK });
+    const valueLabel = `${dimension.score}/100`;
+    page.drawText(valueLabel, {
+      x: PAGE_W - MARGIN - bold.widthOfTextAtSize(valueLabel, 10),
+      y: y - 10,
+      size: 10,
+      font: bold,
+      color: INK,
+    });
+    y -= 18;
+  }
+  y -= 4;
+
+  if (analysis.strengths.length) {
+    sectionHeading("Strengths");
+    for (const item of analysis.strengths) drawText(`• ${item}`, { size: 10, gap: 2 });
+  }
+
+  if (analysis.weaknesses.length) {
+    sectionHeading("Weaknesses");
+    for (const item of analysis.weaknesses) drawText(`• ${item}`, { size: 10, gap: 2 });
+  }
+
+  if (analysis.priorityImprovements.length) {
+    sectionHeading("Priority improvements");
+    analysis.priorityImprovements.forEach((suggestion, index) => {
+      ensureSpace(40);
+      drawText(`${index + 1}. [${suggestion.priority.toUpperCase()}]  ${suggestion.title}`, {
+        font: bold,
+        size: 10.5,
+      });
+      drawText(suggestion.detail, { size: 10, color: MUTED, indent: 14, gap: 6 });
+    });
+  }
+
+  if (analysis.missingSkills.length) {
+    sectionHeading("Missing skills");
+    drawText(analysis.missingSkills.join(" · "), { gap: 4 });
+  }
+
   if (analysis.missingKeywords.length) {
     sectionHeading("Missing keywords");
     drawText(analysis.missingKeywords.join(" · "), { gap: 4 });
@@ -185,8 +225,17 @@ export async function buildAnalysisReportPdf(analysis: AnalysisRecord): Promise<
     drawText(analysis.matchedKeywords.join(" · "), { color: MUTED, gap: 4 });
   }
 
+  if (analysis.weakSections.length) {
+    sectionHeading("Weak sections");
+    for (const section of analysis.weakSections) {
+      ensureSpace(34);
+      drawText(`[${section.severity.toUpperCase()}]  ${section.section}`, { font: bold, size: 10.5 });
+      drawText(section.issue, { size: 10, color: MUTED, indent: 12, gap: 6 });
+    }
+  }
+
   if (analysis.suggestions.length) {
-    sectionHeading("Recommended changes");
+    sectionHeading("All recommendations");
     for (const suggestion of analysis.suggestions) {
       ensureSpace(40);
       drawText(`[${suggestion.priority.toUpperCase()}]  ${suggestion.title}`, {
@@ -196,6 +245,7 @@ export async function buildAnalysisReportPdf(analysis: AnalysisRecord): Promise<
       drawText(suggestion.detail, { size: 10, color: MUTED, indent: 12, gap: 8 });
     }
   }
+
 
   ensureSpace(30);
   y -= 6;
