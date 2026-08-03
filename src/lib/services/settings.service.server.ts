@@ -276,6 +276,10 @@ export const settingsService = {
     };
   },
 
+  async recordPasswordChange(db: Db, userId: string, context: AuditContext = {}): Promise<void> {
+    await record(db, userId, "password.changed", "security", "Password updated", context);
+  },
+
   /** Portable JSON archive of everything the account owns. */
   async exportData(db: Db, userId: string, context: AuditContext = {}): Promise<DataExportResult> {
     const { resumeService } = await import("@/lib/services/resume.service.server");

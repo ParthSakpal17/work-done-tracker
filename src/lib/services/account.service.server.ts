@@ -20,11 +20,10 @@ export const accountService = {
       .map((row) => row.storage_path)
       .filter((path): path is string => typeof path === "string" && path.length > 0);
     if (paths.length > 0) {
-      try {
-        await storageRepository.removeMany(db, paths);
-      } catch {
-        /* storage cleanup is best effort */
-      }
+      // Storage cleanup is best effort; auth deletion must still proceed.
+      await Promise.all(
+        paths.map((path) => storageRepository.remove(db, path).catch(() => undefined)),
+      );
     }
 
     // Ordered by foreign-key dependency.
