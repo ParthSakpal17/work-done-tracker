@@ -27,18 +27,109 @@ export const createResumeSchema = z.object({
 });
 export type CreateResumeInput = z.infer<typeof createResumeSchema>;
 
+/** Canonical job taxonomies — shared by forms, filters and import adapters. */
+export const EMPLOYMENT_TYPES = [
+  "unspecified",
+  "full_time",
+  "part_time",
+  "contract",
+  "temporary",
+  "internship",
+  "volunteer",
+] as const;
+export type EmploymentType = (typeof EMPLOYMENT_TYPES)[number];
+
+export const EXPERIENCE_LEVELS = [
+  "unspecified",
+  "internship",
+  "entry",
+  "associate",
+  "mid",
+  "senior",
+  "lead",
+  "director",
+  "executive",
+] as const;
+export type ExperienceLevel = (typeof EXPERIENCE_LEVELS)[number];
+
+export const SALARY_PERIODS = ["hour", "day", "week", "month", "year"] as const;
+export type SalaryPeriod = (typeof SALARY_PERIODS)[number];
+
+/** Where a job came from. Reserved values keep LinkedIn/Indeed imports typed. */
+export const JOB_SOURCES = ["manual", "linkedin", "indeed", "import"] as const;
+export type JobSource = (typeof JOB_SOURCES)[number];
+
+const skillList = z.array(z.string().trim().min(1).max(80)).max(60).default([]);
+
 export const jobDescriptionSchema = z.object({
   title: z.string().trim().min(2, "Title must be at least 2 characters").max(160),
   company: z.string().trim().max(160).optional().or(z.literal("")),
+  /** Rich text (sanitised HTML) as authored in the editor. */
   description: z
     .string()
     .trim()
     .min(50, "Paste at least 50 characters of the job description")
-    .max(20000, "Job description is too long (20,000 characters max)"),
+    .max(40000, "Job description is too long (40,000 characters max)"),
+  location: z.string().trim().max(160).default(""),
+  employmentType: z.enum(EMPLOYMENT_TYPES).default("unspecified"),
+  experienceLevel: z.enum(EXPERIENCE_LEVELS).default("unspecified"),
+  minExperienceYears: z.number().int().min(0).max(60).nullable().default(null),
+  education: z.string().trim().max(300).default(""),
+  salaryMin: z.number().min(0).max(100_000_000).nullable().default(null),
+  salaryMax: z.number().min(0).max(100_000_000).nullable().default(null),
+  salaryCurrency: z.string().trim().min(1).max(8).default("USD"),
+  salaryPeriod: z.enum(SALARY_PERIODS).default("year"),
+  requiredSkills: skillList,
+  preferredSkills: skillList,
+  responsibilities: z.array(z.string().trim().min(1).max(400)).max(40).default([]),
+  source: z.enum(JOB_SOURCES).default("manual"),
+  sourceUrl: z.string().trim().url("Enter a valid URL").max(600).nullable().default(null),
+  externalId: z.string().trim().max(200).nullable().default(null),
 });
 export type JobDescriptionInput = z.infer<typeof jobDescriptionSchema>;
 
-export const updateJobDescriptionSchema = jobDescriptionSchema.extend({ id: uuidSchema });
+export const updateJobDescriptionSchema = jobDescriptionSchema.extend({
+  id: uuidSchema,
+  changeNote: z.string().trim().max(200).default(""),
+});
+export type UpdateJobDescriptionInput = z.infer<typeof updateJobDescriptionSchema>;
+
+export const JOB_SORTS = ["newest", "oldest", "title_asc", "title_desc"] as const;
+
+export const jobListQuerySchema = z.object({
+  search: z.string().trim().max(120).default(""),
+  employmentType: z.enum(["all", ...EMPLOYMENT_TYPES]).default("all"),
+  experienceLevel: z.enum(["all", ...EXPERIENCE_LEVELS]).default("all"),
+  favoritesOnly: z.boolean().default(false),
+  /** `active` hides archived jobs, `archived` shows only them. */
+  status: z.enum(["active", "archived", "all"]).default("active"),
+  sort: z.enum(JOB_SORTS).default("newest"),
+  page: z.number().int().min(1).default(1),
+  pageSize: z.number().int().min(1).max(60).default(12),
+});
+export type JobListQuery = z.infer<typeof jobListQuerySchema>;
+
+export const jobFlagSchema = z.object({ id: uuidSchema, value: z.boolean() });
+
+export const jobEnrichSchema = z.object({
+  title: z.string().trim().min(2).max(160),
+  description: z.string().trim().min(50).max(40000),
+});
+
+export const jobVersionRestoreSchema = z.object({ id: uuidSchema, versionId: uuidSchema });
+
+/** AI-extracted structure for a job description. */
+export const jobInsightsSchema = z.object({
+  summary: z.string(),
+  keywords: z.array(z.string()),
+  required_skills: z.array(z.string()),
+  preferred_skills: z.array(z.string()),
+  responsibilities: z.array(z.string()),
+  education: z.string(),
+  min_experience_years: z.number().int().min(0).max(60).nullable(),
+});
+export type JobInsights = z.infer<typeof jobInsightsSchema>;
+
 
 export const runAnalysisSchema = z.object({
   resumeId: uuidSchema,
