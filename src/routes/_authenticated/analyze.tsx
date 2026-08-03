@@ -18,7 +18,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { useResumeUpload } from "@/hooks/use-resume-upload";
+import { useUploadResume } from "@/hooks/use-resumes";
 import { runAnalysis } from "@/lib/analyses.functions";
 import { formatBytes, errorMessage } from "@/lib/format";
 import { createJobDescription } from "@/lib/jobs.functions";
@@ -70,7 +70,7 @@ function AnalyzePage() {
   const [description, setDescription] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
 
-  const upload = useResumeUpload((resume) => setResumeId(resume.id));
+  const upload = useUploadResume((resume) => setResumeId(resume.id));
 
   const analyse = useMutation({
     mutationFn: async () => {
