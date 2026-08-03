@@ -1,6 +1,8 @@
 import { z } from "zod";
 
-export const MAX_RESUME_BYTES = 10 * 1024 * 1024;
+import { appConfig } from "@/config/app.config";
+
+export const MAX_RESUME_BYTES = appConfig.maxResumeBytes;
 
 export const ALLOWED_RESUME_TYPES = {
   "application/pdf": "pdf",
@@ -9,7 +11,7 @@ export const ALLOWED_RESUME_TYPES = {
 
 export type ResumeFileType = (typeof ALLOWED_RESUME_TYPES)[keyof typeof ALLOWED_RESUME_TYPES];
 
-export const FREE_PLAN_ANALYSES_PER_MONTH = 3;
+export const FREE_PLAN_ANALYSES_PER_MONTH = appConfig.freeAnalysesPerMonth;
 
 export const uuidSchema = z.string().uuid("Invalid identifier");
 

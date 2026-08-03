@@ -64,8 +64,10 @@ export async function analyzeResumeAgainstJob(params: {
   resumeText: string;
   jobTitle: string;
   jobDescription: string;
+  model?: string;
 }): Promise<{ result: AnalysisResult; model: string }> {
   const gateway = createLovableAiGatewayProvider(params.apiKey);
+  const modelId = params.model ?? ANALYSIS_MODEL;
   const prompt = buildPrompt(params.resumeText, params.jobTitle, params.jobDescription);
 
   let lastError: unknown;
@@ -73,12 +75,12 @@ export async function analyzeResumeAgainstJob(params: {
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
       const { output } = await generateText({
-        model: gateway(ANALYSIS_MODEL),
+        model: gateway(modelId),
         system: SYSTEM_PROMPT,
         prompt,
         output: Output.object({ schema: analysisResultSchema }),
       });
-      return { result: normalize(output), model: ANALYSIS_MODEL };
+      return { result: normalize(output), model: modelId };
     } catch (error) {
       lastError = error;
       const status = extractStatus(error);
