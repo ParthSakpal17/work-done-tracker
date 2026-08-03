@@ -15,9 +15,7 @@ import type {
 import { analysisRepository } from "@/lib/repositories/analysis.repository.server";
 import type { Db } from "@/lib/repositories/base.server";
 import { billingRepository } from "@/lib/repositories/billing.repository.server";
-import { jobRepository } from "@/lib/repositories/job.repository.server";
 import { profileRepository } from "@/lib/repositories/profile.repository.server";
-import { resumeRepository } from "@/lib/repositories/resume.repository.server";
 import { settingsRepository } from "@/lib/repositories/settings.repository.server";
 import type {
   AuditLogQuery,
@@ -280,29 +278,16 @@ export const settingsService = {
 
   /** Portable JSON archive of everything the account owns. */
   async exportData(db: Db, userId: string, context: AuditContext = {}): Promise<DataExportResult> {
+    const { resumeService } = await import("@/lib/services/resume.service.server");
+    const { jobService } = await import("@/lib/services/job.service.server");
+    const { resumeListQuerySchema, jobListQuerySchema } = await import("@/lib/schemas");
+
     const [profile, preferences, resumes, jobs, analyses, subscription, invoices, payments, audit] =
       await Promise.all([
         profileRepository.find(db, userId),
         settingsRepository.findPreferences(db, userId),
-        resumeRepository.listByUser(db, userId, {
-          search: "",
-          favoritesOnly: false,
-          fileType: "all",
-          sort: "newest",
-          page: 1,
-          pageSize: 200,
-        }),
-        jobRepository.listByUser(db, userId, {
-          search: "",
-          status: "all",
-          favoritesOnly: false,
-          employmentType: "all",
-          experienceLevel: "all",
-          source: "all",
-          sort: "newest",
-          page: 1,
-          pageSize: 200,
-        }),
+        resumeService.list(db, userId, resumeListQuerySchema.parse({ pageSize: 100 })),
+        jobService.list(db, userId, jobListQuerySchema.parse({ pageSize: 100 })),
         analysisRepository.listByUser(db, userId, 500),
         billingRepository.findSubscription(db, userId),
         billingRepository.listInvoices(db, userId),
