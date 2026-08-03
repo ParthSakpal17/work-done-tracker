@@ -8,7 +8,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import type { JobRecord, ResumePreview } from "@/lib/dto";
 import { formatBytes, formatDate } from "@/lib/format";
 import { htmlToPlainText } from "@/lib/jobs/rich-text";
-import { employmentTypeLabel, experienceLevelLabel } from "@/lib/jobs/labels";
+import { EMPLOYMENT_TYPE_LABELS, EXPERIENCE_LEVEL_LABELS } from "@/lib/jobs/labels";
 
 function DocumentBody({ text, emptyLabel }: { text: string; emptyLabel: string }) {
   if (!text.trim()) {
@@ -90,7 +90,7 @@ export function JobPreviewSection({ job, jobTitle }: { job: JobRecord | null; jo
       title="Job description preview"
       description={
         job
-          ? [job.company, job.location, employmentTypeLabel(job.employmentType), experienceLevelLabel(job.experienceLevel)]
+          ? [job.company, job.location, EMPLOYMENT_TYPE_LABELS[job.employmentType], EXPERIENCE_LEVEL_LABELS[job.experienceLevel]]
               .filter(Boolean)
               .join(" · ") || "The posting scored in this analysis."
           : `${jobTitle || "This posting"} is no longer in your library.`
