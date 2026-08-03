@@ -122,6 +122,7 @@ export type AnalysisRecord = {
   summary: string;
   model: string;
   provider: string;
+  isFavorite: boolean;
   createdAt: string;
 };
 

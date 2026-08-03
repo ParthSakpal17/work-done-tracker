@@ -1,8 +1,9 @@
-import type { AnalysisRecord } from "@/lib/dto";
+import type { AnalysisRecord, Paginated } from "@/lib/dto";
 import { num, nullableStr, str, strArray, type Db, type Row } from "@/lib/repositories/base.server";
 import {
   suggestionSchema,
   weakSectionSchema,
+  type AnalysisListQuery,
   type AnalysisResult,
   type Suggestion,
   type WeakSection,
@@ -58,6 +59,7 @@ export function mapAnalysisRow(row: Row): AnalysisRecord {
     summary: str(row, "summary"),
     model: str(row, "model"),
     provider: nullableStr(row, "provider") ?? "",
+    isFavorite: row["is_favorite"] === true,
     createdAt: str(row, "created_at"),
   };
 }
@@ -72,6 +74,112 @@ export const analysisRepository = {
       .limit(limit);
     if (error) throw new Error(error.message);
     return (data ?? []).map((row) => mapAnalysisRow(row as Row));
+  },
+
+
+  /** Paginated, filtered history page. Ordering and filtering stay in SQL. */
+  async listPage(
+    db: Db,
+    userId: string,
+    query: AnalysisListQuery & { fromIso: string | null; toIso: string | null },
+  ): Promise<Paginated<AnalysisRecord>> {
+    let builder = db
+      .from("analyses")
+      .select("*", { count: "exact" })
+      .eq("user_id", userId);
+
+    if (query.search) {
+      const needle = query.search.replace(/[%,]/g, " ");
+      builder = builder.or(`job_title.ilike.%${needle}%,resume_name.ilike.%${needle}%`);
+    }
+    if (query.resumeId) builder = builder.eq("resume_id", query.resumeId);
+    if (query.jobDescriptionId) builder = builder.eq("job_description_id", query.jobDescriptionId);
+    if (query.favoritesOnly) builder = builder.eq("is_favorite", true);
+    if (query.fromIso) builder = builder.gte("created_at", query.fromIso);
+    if (query.toIso) builder = builder.lte("created_at", query.toIso);
+
+    switch (query.sort) {
+      case "oldest":
+        builder = builder.order("created_at", { ascending: true });
+        break;
+      case "score_desc":
+        builder = builder.order("ats_score", { ascending: false });
+        break;
+      case "score_asc":
+        builder = builder.order("ats_score", { ascending: true });
+        break;
+      default:
+        builder = builder.order("created_at", { ascending: false });
+    }
+
+    const offset = (query.page - 1) * query.pageSize;
+    const { data, error, count } = await builder.range(offset, offset + query.pageSize - 1);
+    if (error) throw new Error(error.message);
+
+    const total = count ?? 0;
+    return {
+      items: (data ?? []).map((row) => mapAnalysisRow(row as Row)),
+      total,
+      page: query.page,
+      pageSize: query.pageSize,
+      pageCount: Math.max(1, Math.ceil(total / query.pageSize)),
+    };
+  },
+
+  async listByIds(db: Db, userId: string, ids: string[]): Promise<AnalysisRecord[]> {
+    if (ids.length === 0) return [];
+    const { data, error } = await db
+      .from("analyses")
+      .select("*")
+      .eq("user_id", userId)
+      .in("id", ids)
+      .order("created_at", { ascending: false });
+    if (error) throw new Error(error.message);
+    return (data ?? []).map((row) => mapAnalysisRow(row as Row));
+  },
+
+  async setFavorite(
+    db: Db,
+    userId: string,
+    id: string,
+    isFavorite: boolean,
+  ): Promise<AnalysisRecord> {
+    const { data, error } = await db
+      .from("analyses")
+      .update({ is_favorite: isFavorite })
+      .eq("id", id)
+      .eq("user_id", userId)
+      .select("*")
+      .single();
+    if (error || !data) throw new Error(error?.message ?? "Analysis not found");
+    return mapAnalysisRow(data as Row);
+  },
+
+  /** Copies a stored run without spending an AI call. */
+  async duplicate(db: Db, userId: string, id: string): Promise<AnalysisRecord> {
+    const { data: source, error: readError } = await db
+      .from("analyses")
+      .select("*")
+      .eq("id", id)
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (readError) throw new Error(readError.message);
+    if (!source) throw new Error("Analysis not found");
+
+    const row = { ...(source as Row) };
+    delete row["id"];
+    delete row["created_at"];
+    row["is_favorite"] = false;
+
+    const { data, error } = await db.from("analyses").insert(row).select("*").single();
+    if (error || !data) throw new Error(error?.message ?? "Could not duplicate the analysis");
+    return mapAnalysisRow(data as Row);
+  },
+
+  async removeMany(db: Db, userId: string, ids: string[]): Promise<void> {
+    if (ids.length === 0) return;
+    const { error } = await db.from("analyses").delete().eq("user_id", userId).in("id", ids);
+    if (error) throw new Error(error.message);
   },
 
   async findById(db: Db, userId: string, id: string): Promise<AnalysisRecord | null> {
