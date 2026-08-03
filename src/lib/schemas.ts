@@ -1,6 +1,12 @@
 import { z } from "zod";
 
 import { appConfig } from "@/config/app.config";
+import {
+  API_KEY_SCOPE_VALUES,
+  CONNECTABLE_PROVIDER_VALUES,
+  LANGUAGE_VALUES,
+  THEME_VALUES,
+} from "@/lib/settings/catalog";
 
 export const MAX_RESUME_BYTES = appConfig.maxResumeBytes;
 
@@ -310,3 +316,75 @@ export const purchaseCreditsSchema = z.object({
   credits: z.number().int().min(10).max(10000),
 });
 export type PurchaseCreditsInput = z.infer<typeof purchaseCreditsSchema>;
+
+/* ----------------------------------------------------------- settings */
+
+export const preferencesSchema = z.object({
+  theme: z.enum(THEME_VALUES).default("system"),
+  language: z.enum(LANGUAGE_VALUES).default("en"),
+  timezone: z.string().trim().min(1).max(64).default("UTC"),
+  reduceMotion: z.boolean().default(false),
+  highContrast: z.boolean().default(false),
+  largerText: z.boolean().default(false),
+  notifyProductEmails: z.boolean().default(true),
+  notifyAnalysisComplete: z.boolean().default(true),
+  notifyWeeklySummary: z.boolean().default(false),
+  notifyBillingAlerts: z.boolean().default(true),
+  notifySecurityAlerts: z.boolean().default(true),
+  privacyProfileDiscoverable: z.boolean().default(false),
+  privacyUsageAnalytics: z.boolean().default(true),
+  privacyAiTraining: z.boolean().default(false),
+  privacyRetentionDays: z.number().int().min(30).max(3650).default(365),
+});
+export type PreferencesInput = z.infer<typeof preferencesSchema>;
+
+export const preferencesPatchSchema = preferencesSchema.partial();
+export type PreferencesPatch = z.infer<typeof preferencesPatchSchema>;
+
+export const createApiKeySchema = z.object({
+  name: z.string().trim().min(1, "Give the key a name").max(60),
+  scopes: z.array(z.enum(API_KEY_SCOPE_VALUES)).min(1, "Pick at least one scope"),
+  expiresInDays: z.number().int().min(1).max(730).nullable().default(null),
+});
+export type CreateApiKeyInput = z.infer<typeof createApiKeySchema>;
+
+export const changePasswordSchema = z
+  .object({
+    password: z.string().min(8, "Use at least 8 characters").max(72),
+    confirmPassword: z.string(),
+  })
+  .refine((value) => value.password === value.confirmPassword, {
+    message: "Passwords do not match",
+    path: ["confirmPassword"],
+  });
+export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
+
+export const registerSessionSchema = z.object({
+  sessionToken: z.string().trim().min(6).max(200),
+  device: z.string().trim().max(80).default(""),
+  browser: z.string().trim().max(80).default(""),
+  platform: z.string().trim().max(80).default(""),
+});
+export type RegisterSessionInput = z.infer<typeof registerSessionSchema>;
+
+export const connectAccountSchema = z.object({
+  provider: z.enum(CONNECTABLE_PROVIDER_VALUES),
+  accountEmail: z.string().trim().max(200).default(""),
+  accountLabel: z.string().trim().max(120).default(""),
+});
+export type ConnectAccountInput = z.infer<typeof connectAccountSchema>;
+
+export const auditLogQuerySchema = z.object({
+  category: z.string().trim().max(40).default(""),
+  page: z.number().int().min(1).max(1000).default(1),
+  pageSize: z.number().int().min(1).max(100).default(20),
+});
+export type AuditLogQuery = z.infer<typeof auditLogQuerySchema>;
+
+export const deleteAccountSchema = z.object({
+  confirmation: z.literal("DELETE", {
+    errorMap: () => ({ message: 'Type DELETE to confirm' }),
+  }),
+  reason: z.string().trim().max(300).default(""),
+});
+export type DeleteAccountInput = z.infer<typeof deleteAccountSchema>;
