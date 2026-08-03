@@ -43,3 +43,21 @@ export function downloadBase64(base64: string, fileName: string, mimeType = "app
   anchor.remove();
   URL.revokeObjectURL(url);
 }
+
+/** Triggers a client download for in-memory text (JSON exports, CSV, …). */
+export function downloadText(text: string, fileName: string, mimeType = "application/json") {
+  const url = URL.createObjectURL(new Blob([text], { type: mimeType }));
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = fileName;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
+}
+
+/** Filesystem-safe slug used for generated file names. */
+export function fileSlug(value: string, fallback = "report") {
+  const slug = value.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase();
+  return slug || fallback;
+}
