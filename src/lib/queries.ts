@@ -2,10 +2,15 @@ import { queryOptions } from "@tanstack/react-query";
 
 import { getAdminOverview, listAdminUsers } from "@/lib/admin.functions";
 import { getAnalysis, getPlanUsage, listAnalyses } from "@/lib/analyses.functions";
-import { listJobDescriptions } from "@/lib/jobs.functions";
+import { getJobDescription, listJobDescriptions, listJobVersions } from "@/lib/jobs.functions";
 import { getMyProfile } from "@/lib/profile.functions";
 import { getResumePreviewData, listResumes } from "@/lib/resumes.functions";
-import { resumeListQuerySchema, type ResumeListQuery } from "@/lib/schemas";
+import {
+  jobListQuerySchema,
+  resumeListQuerySchema,
+  type JobListQuery,
+  type ResumeListQuery,
+} from "@/lib/schemas";
 
 export const profileQuery = queryOptions({
   queryKey: ["profile"],
@@ -37,10 +42,32 @@ export const resumePreviewQuery = (id: string) =>
     queryFn: () => getResumePreviewData({ data: { id } }),
   });
 
-export const jobsQuery = queryOptions({
-  queryKey: ["job-descriptions"],
-  queryFn: () => listJobDescriptions(),
-});
+export const JOBS_KEY = "job-descriptions";
+
+/** Paginated / filtered job list. */
+export const jobsQuery = (query: Partial<JobListQuery> = {}) => {
+  const parsed = jobListQuerySchema.parse(query);
+  return queryOptions({
+    queryKey: [JOBS_KEY, "list", parsed],
+    queryFn: () => listJobDescriptions({ data: parsed }),
+  });
+};
+
+/** Unpaginated selector list (analyze form, dashboard counts). */
+export const jobOptionsQuery = jobsQuery({ pageSize: 60, sort: "newest", status: "active" });
+
+export const jobQuery = (id: string) =>
+  queryOptions({
+    queryKey: [JOBS_KEY, "detail", id],
+    queryFn: () => getJobDescription({ data: { id } }),
+  });
+
+export const jobVersionsQuery = (id: string) =>
+  queryOptions({
+    queryKey: [JOBS_KEY, "versions", id],
+    queryFn: () => listJobVersions({ data: { id } }),
+  });
+
 
 export const analysesQuery = queryOptions({
   queryKey: ["analyses"],
