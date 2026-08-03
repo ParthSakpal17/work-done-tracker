@@ -288,3 +288,25 @@ export const analysisFavoriteSchema = z.object({ id: uuidSchema, isFavorite: z.b
 export const analysisIdsSchema = z.object({
   ids: z.array(uuidSchema).min(1, "Select at least one analysis").max(100),
 });
+
+/* ------------------------------------------------------------ billing */
+
+export const PLAN_ID_VALUES = ["free", "pro", "business"] as const;
+export const BILLING_INTERVAL_VALUES = ["month", "year"] as const;
+
+export const planSelectionSchema = z.object({
+  planId: z.enum(PLAN_ID_VALUES),
+  interval: z.enum(BILLING_INTERVAL_VALUES).default("month"),
+});
+export type PlanSelectionInput = z.infer<typeof planSelectionSchema>;
+
+export const cancelSubscriptionSchema = z.object({
+  atPeriodEnd: z.boolean().default(true),
+  reason: z.string().trim().max(300).default(""),
+});
+export type CancelSubscriptionInput = z.infer<typeof cancelSubscriptionSchema>;
+
+export const purchaseCreditsSchema = z.object({
+  credits: z.number().int().min(10).max(10000),
+});
+export type PurchaseCreditsInput = z.infer<typeof purchaseCreditsSchema>;

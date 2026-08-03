@@ -180,3 +180,103 @@ export type MutationResult = { ok: true };
 export type SignedUrlResult = { url: string };
 
 export type ReportFileResult = { base64: string; fileName: string };
+
+/* ---------------------------------------------------------------- billing */
+
+export type SubscriptionRecord = {
+  plan: string;
+  status: string;
+  provider: string;
+  interval: string;
+  currency: string;
+  amount: number;
+  currentPeriodStart: string | null;
+  currentPeriodEnd: string | null;
+  trialEnd: string | null;
+  cancelAtPeriodEnd: boolean;
+  canceledAt: string | null;
+  pendingPlan: string | null;
+  providerCustomerId: string | null;
+  providerSubscriptionId: string | null;
+};
+
+export type InvoiceRecord = {
+  id: string;
+  provider: string;
+  number: string;
+  description: string;
+  plan: string;
+  status: string;
+  amount: number;
+  tax: number;
+  currency: string;
+  periodStart: string | null;
+  periodEnd: string | null;
+  issuedAt: string;
+  paidAt: string | null;
+  hostedUrl: string | null;
+  pdfUrl: string | null;
+};
+
+export type PaymentRecord = {
+  id: string;
+  invoiceId: string | null;
+  provider: string;
+  status: string;
+  amount: number;
+  currency: string;
+  method: string;
+  description: string;
+  failureReason: string | null;
+  processedAt: string;
+};
+
+export type CreditEntryRecord = {
+  id: string;
+  amount: number;
+  reason: string;
+  kind: string;
+  referenceId: string | null;
+  expiresAt: string | null;
+  createdAt: string;
+};
+
+export type CreditsState = {
+  balance: number;
+  granted: number;
+  used: number;
+  entries: CreditEntryRecord[];
+};
+
+export type SubscriptionEventRecord = {
+  id: string;
+  provider: string;
+  type: string;
+  fromPlan: string;
+  toPlan: string;
+  note: string;
+  effectiveAt: string;
+  createdAt: string;
+};
+
+/** Everything the /billing route renders, resolved in one round trip. */
+export type BillingOverview = {
+  provider: string;
+  providerConfigured: boolean;
+  hostedCheckout: boolean;
+  subscription: SubscriptionRecord;
+  usage: PlanState;
+  credits: CreditsState;
+  invoices: InvoiceRecord[];
+  payments: PaymentRecord[];
+  events: SubscriptionEventRecord[];
+  trialAvailable: boolean;
+};
+
+export type BillingActionResult = {
+  ok: true;
+  provider: string;
+  mode: "hosted" | "internal";
+  redirectUrl: string | null;
+  message: string;
+};

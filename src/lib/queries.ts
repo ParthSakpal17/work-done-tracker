@@ -8,6 +8,7 @@ import {
   listAnalyses,
   listAnalysisPage,
 } from "@/lib/analyses.functions";
+import { getBillingOverview } from "@/lib/billing.functions";
 import { getJobDescription, listJobDescriptions, listJobVersions } from "@/lib/jobs.functions";
 import { getMyProfile } from "@/lib/profile.functions";
 import { getResumePreviewData, listResumes } from "@/lib/resumes.functions";
@@ -126,4 +127,11 @@ export const adminOverviewQuery = queryOptions({
 export const adminUsersQuery = queryOptions({
   queryKey: ["admin", "users"],
   queryFn: () => listAdminUsers(),
+});
+
+export const BILLING_KEY = "billing";
+
+export const billingOverviewQuery = queryOptions({
+  queryKey: [BILLING_KEY, "overview"],
+  queryFn: () => getBillingOverview(),
 });

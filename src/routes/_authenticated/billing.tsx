@@ -1,19 +1,25 @@
-import { useQuery } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { Check, CreditCard } from "lucide-react";
+import { createFileRoute } from "@tanstack/react-router";
+import { Info } from "lucide-react";
 
-import { CardsSkeleton, ErrorState } from "@/components/data-states";
+import {
+  CreditLedger,
+  InvoiceTable,
+  PaymentHistory,
+  SubscriptionEvents,
+} from "@/components/billing/billing-records";
+import { PlanGrid } from "@/components/billing/plan-grid";
+import {
+  CreditsCard,
+  SubscriptionCard,
+  UsageCard,
+} from "@/components/billing/subscription-panels";
+import { CardsSkeleton, ErrorState, SuccessState } from "@/components/data-states";
 import { PageShell } from "@/components/page-shell";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
-import { appConfig } from "@/config/app.config";
-import { formatDate } from "@/lib/format";
-import { planUsageQuery } from "@/lib/queries";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { useBilling } from "@/hooks/use-billing";
 
-const TITLE = "Billing — ResumeRank AI";
-const DESCRIPTION = "Your plan, monthly usage and upgrade options.";
+const TITLE = "Billing & plans — ResumeRank AI";
+const DESCRIPTION = "Manage your plan, credits, invoices and payment history.";
 
 export const Route = createFileRoute("/_authenticated/billing")({
   head: () => ({
@@ -29,7 +35,7 @@ export const Route = createFileRoute("/_authenticated/billing")({
   component: BillingPage,
   pendingComponent: () => (
     <PageShell title="Billing" description={DESCRIPTION}>
-      <CardsSkeleton count={2} />
+      <CardsSkeleton count={3} />
     </PageShell>
   ),
   errorComponent: ({ error }) => (
@@ -39,132 +45,82 @@ export const Route = createFileRoute("/_authenticated/billing")({
   ),
 });
 
-const freeFeatures = [
-  `${appConfig.freeAnalysesPerMonth} AI analyses per month`,
-  "ATS score with keyword gaps",
-  "PDF report downloads",
-];
-
-const proFeatures = [
-  "Unlimited AI analyses",
-  "Full history and comparisons",
-  "Priority AI processing",
-  "Email support",
-];
-
 function BillingPage() {
-  const plan = useQuery(planUsageQuery);
+  const {
+    overview,
+    interval,
+    setInterval,
+    pendingPlan,
+    selectPlan,
+    cancel,
+    resume,
+    topUp,
+    isMutating,
+  } = useBilling();
 
   return (
     <PageShell title="Billing" description={DESCRIPTION}>
-      {plan.isPending ? (
-        <CardsSkeleton count={2} />
-      ) : plan.isError ? (
-        <ErrorState error={plan.error} onRetry={() => plan.refetch()} />
+      {overview.isPending ? (
+        <CardsSkeleton count={3} />
+      ) : overview.isError ? (
+        <ErrorState error={overview.error} onRetry={() => overview.refetch()} />
       ) : (
-        <div className="space-y-4">
-          <Card>
-            <CardHeader className="flex-row items-start justify-between gap-3 space-y-0">
-              <div>
-                <CardTitle className="capitalize">{plan.data.plan} plan</CardTitle>
-                <CardDescription>
-                  {plan.data.limit === null
-                    ? "Unlimited analyses included."
-                    : `${plan.data.analysesUsed} of ${plan.data.limit} analyses used this month.`}
-                </CardDescription>
-              </div>
-              <Badge variant="outline" className="capitalize">
-                {plan.data.status}
-              </Badge>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              {plan.data.limit === null ? null : (
-                <Progress value={(plan.data.analysesUsed / plan.data.limit) * 100} />
-              )}
-              <p className="text-sm text-muted-foreground">
-                {plan.data.currentPeriodEnd
-                  ? `Renews ${formatDate(plan.data.currentPeriodEnd)}.`
-                  : `Usage resets on the 1st of each month.`}
-              </p>
-            </CardContent>
-          </Card>
+        <div className="space-y-6">
+          {overview.data.providerConfigured ? null : (
+            <Alert>
+              <Info className="size-4" aria-hidden="true" />
+              <AlertTitle>Manual billing mode</AlertTitle>
+              <AlertDescription>
+                No payment provider is configured yet, so plan changes are applied directly and
+                recorded as offline transactions. Connecting a provider later requires no changes to
+                this page.
+              </AlertDescription>
+            </Alert>
+          )}
 
-          <div className="grid gap-4 md:grid-cols-2">
-            <PlanCard
-              name="Free"
-              price="$0"
-              features={freeFeatures}
-              current={plan.data.limit !== null}
+          {overview.data.subscription.status === "trialing" ? (
+            <SuccessState
+              title="Trial active"
+              description="You have full access to every paid feature until your trial ends."
             />
-            <PlanCard
-              name="Pro"
-              price={appConfig.proPriceLabel}
-              features={proFeatures}
-              current={plan.data.limit === null}
-              highlight
+          ) : null}
+
+          <div className="grid gap-4 lg:grid-cols-3">
+            <SubscriptionCard
+              subscription={overview.data.subscription}
+              onCancel={(input) => cancel.mutate(input)}
+              onResume={() => resume.mutate()}
+              disabled={isMutating}
+            />
+            <UsageCard usage={overview.data.usage} />
+            <CreditsCard
+              credits={overview.data.credits}
+              currency={overview.data.subscription.currency}
+              onTopUp={(credits) => topUp.mutate(credits)}
+              disabled={isMutating}
             />
           </div>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Need to change your plan?</CardTitle>
-              <CardDescription>
-                Checkout isn't connected yet. Contact us at {appConfig.supportEmail} and we'll switch
-                your plan over right away.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-wrap gap-2">
-              <Button asChild>
-                <a href={`mailto:${appConfig.supportEmail}?subject=Upgrade%20to%20Pro`}>
-                  <CreditCard className="size-4" aria-hidden="true" />
-                  Contact us to upgrade
-                </a>
-              </Button>
-              <Button asChild variant="outline">
-                <Link to="/analyze">Run an analysis</Link>
-              </Button>
-            </CardContent>
-          </Card>
+          <PlanGrid
+            currentPlan={overview.data.subscription.plan}
+            currentInterval={overview.data.subscription.interval}
+            interval={interval}
+            onIntervalChange={setInterval}
+            trialAvailable={overview.data.trialAvailable}
+            pendingPlan={pendingPlan}
+            disabled={isMutating}
+            onSelect={selectPlan}
+          />
+
+          <div className="grid gap-4 lg:grid-cols-2">
+            <PaymentHistory payments={overview.data.payments} />
+            <SubscriptionEvents events={overview.data.events} />
+          </div>
+
+          <InvoiceTable invoices={overview.data.invoices} />
+          <CreditLedger entries={overview.data.credits.entries} />
         </div>
       )}
     </PageShell>
-  );
-}
-
-function PlanCard({
-  name,
-  price,
-  features,
-  current,
-  highlight,
-}: {
-  name: string;
-  price: string;
-  features: string[];
-  current: boolean;
-  highlight?: boolean;
-}) {
-  return (
-    <Card className={highlight ? "border-primary/50" : undefined}>
-      <CardHeader>
-        <div className="flex items-center justify-between gap-2">
-          <CardTitle>{name}</CardTitle>
-          {current ? <Badge>Current</Badge> : null}
-        </div>
-        <CardDescription className="font-display text-2xl font-bold text-foreground">
-          {price}
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <ul className="space-y-2 text-sm text-muted-foreground">
-          {features.map((feature) => (
-            <li key={feature} className="flex items-start gap-2">
-              <Check className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />
-              {feature}
-            </li>
-          ))}
-        </ul>
-      </CardContent>
-    </Card>
   );
 }
