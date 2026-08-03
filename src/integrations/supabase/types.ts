@@ -24,6 +24,7 @@ export type Database = {
           formatting_score: number
           grammar_score: number
           id: string
+          is_favorite: boolean
           job_description_id: string | null
           job_title: string
           keyword_score: number
@@ -54,6 +55,7 @@ export type Database = {
           formatting_score?: number
           grammar_score?: number
           id?: string
+          is_favorite?: boolean
           job_description_id?: string | null
           job_title?: string
           keyword_score?: number
@@ -84,6 +86,7 @@ export type Database = {
           formatting_score?: number
           grammar_score?: number
           id?: string
+          is_favorite?: boolean
           job_description_id?: string | null
           job_title?: string
           keyword_score?: number

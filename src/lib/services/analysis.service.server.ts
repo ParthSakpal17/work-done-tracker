@@ -1,5 +1,6 @@
 import { getServerConfig } from "@/config/server.config";
-import type { AnalysisDetail, AnalysisRecord, ReportFileResult } from "@/lib/dto";
+import type { AnalysisDetail, AnalysisRecord, Paginated, ReportFileResult } from "@/lib/dto";
+import { analysisListQuerySchema, type AnalysisListQuery } from "@/lib/schemas";
 import { analysisRepository } from "@/lib/repositories/analysis.repository.server";
 import type { Db } from "@/lib/repositories/base.server";
 import { htmlToPlainText } from "@/lib/jobs/rich-text";
@@ -10,6 +11,49 @@ import { usageService } from "@/lib/services/usage.service.server";
 export const analysisService = {
   list(db: Db, userId: string): Promise<AnalysisRecord[]> {
     return analysisRepository.listByUser(db, userId);
+  },
+
+  /** Paginated history page. Date bounds are widened to whole days here. */
+  listPage(
+    db: Db,
+    userId: string,
+    input: Partial<AnalysisListQuery> = {},
+  ): Promise<Paginated<AnalysisRecord>> {
+    const query = analysisListQuerySchema.parse(input);
+    return analysisRepository.listPage(db, userId, {
+      ...query,
+      fromIso: query.from ? `${query.from}T00:00:00.000Z` : null,
+      toIso: query.to ? `${query.to}T23:59:59.999Z` : null,
+    });
+  },
+
+  setFavorite(db: Db, userId: string, id: string, isFavorite: boolean): Promise<AnalysisRecord> {
+    return analysisRepository.setFavorite(db, userId, id, isFavorite);
+  },
+
+  duplicate(db: Db, userId: string, id: string): Promise<AnalysisRecord> {
+    return analysisRepository.duplicate(db, userId, id);
+  },
+
+  removeMany(db: Db, userId: string, ids: string[]): Promise<void> {
+    return analysisRepository.removeMany(db, userId, ids);
+  },
+
+  /** Full records for the selected rows — used by bulk JSON export. */
+  export(db: Db, userId: string, ids: string[]): Promise<AnalysisRecord[]> {
+    return analysisRepository.listByIds(db, userId, ids);
+  },
+
+  /** Scores the same resume against the same job again (spends quota). */
+  async rerun(db: Db, userId: string, id: string): Promise<AnalysisRecord> {
+    const previous = await this.get(db, userId, id);
+    if (!previous.resumeId || !previous.jobDescriptionId) {
+      throw new Error("This analysis is missing its resume or job description, so it can't be re-run.");
+    }
+    return this.run(db, userId, {
+      resumeId: previous.resumeId,
+      jobDescriptionId: previous.jobDescriptionId,
+    });
   },
 
   async get(db: Db, userId: string, id: string): Promise<AnalysisRecord> {

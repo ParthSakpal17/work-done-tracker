@@ -253,3 +253,38 @@ export const toggleFavoriteSchema = z.object({ id: uuidSchema, isFavorite: z.boo
 
 export const replaceResumeSchema = createResumeSchema.extend({ id: uuidSchema });
 export type ReplaceResumeInput = z.infer<typeof replaceResumeSchema>;
+
+/* --------------------------------- analyses -------------------------------- */
+
+export const ANALYSIS_SORTS = ["newest", "oldest", "score_desc", "score_asc"] as const;
+export type AnalysisSort = (typeof ANALYSIS_SORTS)[number];
+
+/** ISO date (yyyy-mm-dd) or an empty string when the bound is unset. */
+const dateBound = z
+  .string()
+  .trim()
+  .max(10)
+  .regex(/^(\d{4}-\d{2}-\d{2})?$/, "Use the yyyy-mm-dd format")
+  .default("");
+
+/** Optional uuid filter — empty string means "any". */
+const optionalId = z.union([uuidSchema, z.literal("")]).default("");
+
+export const analysisListQuerySchema = z.object({
+  search: z.string().trim().max(120).default(""),
+  resumeId: optionalId,
+  jobDescriptionId: optionalId,
+  favoritesOnly: z.boolean().default(false),
+  from: dateBound,
+  to: dateBound,
+  sort: z.enum(ANALYSIS_SORTS).default("newest"),
+  page: z.number().int().min(1).max(1000).default(1),
+  pageSize: z.number().int().min(1).max(60).default(12),
+});
+export type AnalysisListQuery = z.infer<typeof analysisListQuerySchema>;
+
+export const analysisFavoriteSchema = z.object({ id: uuidSchema, isFavorite: z.boolean() });
+
+export const analysisIdsSchema = z.object({
+  ids: z.array(uuidSchema).min(1, "Select at least one analysis").max(100),
+});
