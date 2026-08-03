@@ -58,7 +58,7 @@ export function InvoiceTable({ invoices }: { invoices: InvoiceRecord[] }) {
               {invoices.map((invoice) => (
                 <TableRow key={invoice.id}>
                   <TableCell className="font-medium">{invoice.number}</TableCell>
-                  <TableCell>{formatDate(invoice.createdAt)}</TableCell>
+                  <TableCell>{formatDate(invoice.issuedAt)}</TableCell>
                   <TableCell className="text-muted-foreground">{invoice.description}</TableCell>
                   <TableCell>
                     <Badge variant={statusVariant(invoice.status)} className="capitalize">
@@ -117,7 +117,7 @@ export function PaymentHistory({ payments }: { payments: PaymentRecord[] }) {
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium">{payment.description}</p>
                   <p className="text-xs text-muted-foreground">
-                    {formatDateTime(payment.createdAt)} · {payment.method || payment.provider}
+                    {formatDateTime(payment.processedAt)} · {payment.method || payment.provider}
                   </p>
                 </div>
                 <div className="flex items-center gap-3">

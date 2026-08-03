@@ -83,7 +83,7 @@ export function SubscriptionCard({
               Keep my subscription
             </Button>
           ) : subscription.plan !== "free" ? (
-            <CancelDialog onConfirm={onCancel} disabled={disabled} />
+            <CancelDialog onConfirm={onCancel} disabled={disabled ?? false} />
           ) : null}
         </div>
       </CardContent>
@@ -192,7 +192,7 @@ export function CreditsCard({
           Credits
         </CardTitle>
         <CardDescription>
-          {credits.balance} available · {credits.granted} granted · {credits.consumed} used
+          {credits.balance} available · {credits.granted} granted · {credits.used} used
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
