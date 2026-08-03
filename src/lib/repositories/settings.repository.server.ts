@@ -123,7 +123,7 @@ export const settingsRepository = {
       .eq("user_id", userId)
       .maybeSingle();
     if (error) throw new Error(error.message);
-    return data ? mapPreferences(data as Row) : DEFAULT_PREFERENCES;
+    return data ? mapPreferences(data as unknown as Row) : DEFAULT_PREFERENCES;
   },
 
   async upsertPreferences(
@@ -139,7 +139,7 @@ export const settingsRepository = {
         .single(),
       "Preferences could not be saved",
     );
-    return mapPreferences(data as Row);
+    return mapPreferences(data as unknown as Row);
   },
 
   async listApiKeys(db: Db, userId: string): Promise<ApiKeyRecord[]> {
@@ -149,7 +149,7 @@ export const settingsRepository = {
       .eq("user_id", userId)
       .order("created_at", { ascending: false });
     if (error) throw new Error(error.message);
-    return ((data ?? []) as Row[]).map(mapApiKey);
+    return ((data ?? []) as unknown as Row[]).map(mapApiKey);
   },
 
   async createApiKey(
@@ -178,7 +178,7 @@ export const settingsRepository = {
         .single(),
       "API key could not be created",
     );
-    return mapApiKey(data as Row);
+    return mapApiKey(data as unknown as Row);
   },
 
   async revokeApiKey(db: Db, userId: string, id: string): Promise<void> {
@@ -215,7 +215,7 @@ export const settingsRepository = {
       .is("revoked_at", null)
       .order("last_seen_at", { ascending: false });
     if (error) throw new Error(error.message);
-    return ((data ?? []) as Row[]).map(mapSession);
+    return ((data ?? []) as unknown as Row[]).map(mapSession);
   },
 
   async upsertSession(
@@ -289,7 +289,7 @@ export const settingsRepository = {
       .eq("user_id", userId)
       .order("connected_at", { ascending: false });
     if (error) throw new Error(error.message);
-    return ((data ?? []) as Row[]).map(mapConnectedAccount);
+    return ((data ?? []) as unknown as Row[]).map(mapConnectedAccount);
   },
 
   async upsertConnectedAccount(
@@ -315,7 +315,7 @@ export const settingsRepository = {
         .single(),
       "Account could not be connected",
     );
-    return mapConnectedAccount(data as Row);
+    return mapConnectedAccount(data as unknown as Row);
   },
 
   async deleteConnectedAccount(db: Db, userId: string, provider: string): Promise<void> {
@@ -345,7 +345,7 @@ export const settingsRepository = {
       .order("created_at", { ascending: false })
       .range(from, from + options.pageSize - 1);
     if (error) throw new Error(error.message);
-    return { items: ((data ?? []) as Row[]).map(mapAuditEntry), total: count ?? 0 };
+    return { items: ((data ?? []) as unknown as Row[]).map(mapAuditEntry), total: count ?? 0 };
   },
 
   async appendAudit(
