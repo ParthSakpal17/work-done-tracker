@@ -1,32 +1,44 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { BriefcaseBusiness, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
-import { useState } from "react";
-import { toast } from "sonner";
+import { Briefcase, LayoutGrid, List as ListIcon, Plus } from "lucide-react";
+import { useMemo, useState } from "react";
 
-import { EmptyState, ErrorState, ListSkeleton } from "@/components/data-states";
+import { CardsSkeleton, EmptyState, ErrorState } from "@/components/data-states";
+import type { JobActionHandlers } from "@/components/jobs/job-actions";
+import { JobCard } from "@/components/jobs/job-card";
+import { JobDetail } from "@/components/jobs/job-detail";
+import { JobFilters, JobSearch } from "@/components/jobs/job-filters";
+import { JobForm } from "@/components/jobs/job-form";
+import { JobList } from "@/components/jobs/job-list";
+import { JobVersionHistory } from "@/components/jobs/job-version-history";
 import { PageShell } from "@/components/page-shell";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import {
+  useAnalyzeJobDraft,
+  useCreateJob,
+  useDeleteJob,
+  useDuplicateJob,
+  useEnrichJob,
+  useJobVersions,
+  useJobs,
+  useToggleJobArchived,
+  useToggleJobFavorite,
+  useUpdateJob,
+} from "@/hooks/use-jobs";
 import type { JobRecord } from "@/lib/dto";
-import { errorMessage, formatDateTime } from "@/lib/format";
-import { createJobDescription, deleteJobDescription, updateJobDescription } from "@/lib/jobs.functions";
-import { jobsQuery } from "@/lib/queries";
-import { jobDescriptionSchema } from "@/lib/schemas";
+import type { JobInsights } from "@/lib/schemas";
 
 const TITLE = "Job descriptions — ResumeRank AI";
-const DESCRIPTION = "Save postings once and reuse them across resumes.";
+const DESCRIPTION =
+  "Store the roles you're targeting, extract keywords and skills with AI, and keep a version history of every edit.";
 
 export const Route = createFileRoute("/_authenticated/jobs")({
   head: () => ({
@@ -42,7 +54,7 @@ export const Route = createFileRoute("/_authenticated/jobs")({
   component: JobsPage,
   pendingComponent: () => (
     <PageShell title="Job descriptions" description={DESCRIPTION}>
-      <ListSkeleton rows={3} />
+      <CardsSkeleton count={6} />
     </PageShell>
   ),
   errorComponent: ({ error }) => (
@@ -52,171 +64,238 @@ export const Route = createFileRoute("/_authenticated/jobs")({
   ),
 });
 
-type Draft = { id: string | null; title: string; company: string; description: string };
-
-const emptyDraft: Draft = { id: null, title: "", company: "", description: "" };
-
 function JobsPage() {
-  const queryClient = useQueryClient();
-  const jobs = useQuery(jobsQuery);
-  const [draft, setDraft] = useState<Draft | null>(null);
-  const [formError, setFormError] = useState<string | null>(null);
+  const [view, setView] = useState<"gallery" | "list">("gallery");
+  const [formOpen, setFormOpen] = useState(false);
+  const [editing, setEditing] = useState<JobRecord | null>(null);
+  const [viewing, setViewing] = useState<JobRecord | null>(null);
+  const [historyFor, setHistoryFor] = useState<JobRecord | null>(null);
+  const [insights, setInsights] = useState<JobInsights | null>(null);
 
-  const save = useMutation({
-    mutationFn: async (value: Draft) => {
-      const parsed = jobDescriptionSchema.safeParse({
-        title: value.title,
-        company: value.company,
-        description: value.description,
-      });
-      if (!parsed.success) {
-        throw new Error(parsed.error.issues[0]?.message ?? "Check the fields and try again.");
-      }
-      if (value.id) {
-        return updateJobDescription({ data: { id: value.id, ...parsed.data } });
-      }
-      return createJobDescription({ data: parsed.data });
-    },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["job-descriptions"] });
-      setDraft(null);
-      setFormError(null);
-      toast.success("Job description saved");
-    },
-    onError: (error) => setFormError(errorMessage(error)),
-  });
+  const {
+    query,
+    setSearch,
+    setEmploymentType,
+    setExperienceLevel,
+    setStatus,
+    setFavoritesOnly,
+    setSort,
+    setPage,
+    reset,
+    isFiltered,
+    result,
+  } = useJobs();
 
-  const remove = useMutation({
-    mutationFn: (id: string) => deleteJobDescription({ data: { id } }),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["job-descriptions"] });
-      toast.success("Job description deleted");
-    },
-    onError: (error) => toast.error("Couldn't delete", { description: errorMessage(error) }),
-  });
+  const closeForm = () => {
+    setFormOpen(false);
+    setEditing(null);
+    setInsights(null);
+  };
 
-  const openEdit = (job: JobRecord) =>
-    setDraft({ id: job.id, title: job.title, company: job.company, description: job.description });
+  const create = useCreateJob(closeForm);
+  const update = useUpdateJob(closeForm);
+  const remove = useDeleteJob();
+  const duplicate = useDuplicateJob();
+  const favorite = useToggleJobFavorite();
+  const archive = useToggleJobArchived();
+  const enrich = useEnrichJob();
+  const analyze = useAnalyzeJobDraft(setInsights);
+  const versions = useJobVersions(historyFor?.id ?? null);
+
+  const handlers: JobActionHandlers = useMemo(
+    () => ({
+      onView: (job) => setViewing(job),
+      onEdit: (job) => {
+        setViewing(null);
+        setEditing(job);
+        setInsights(null);
+        setFormOpen(true);
+      },
+      onDelete: (job) => remove.mutate(job.id),
+      onDuplicate: (job) => duplicate.mutate(job.id),
+      onToggleFavorite: (job) => favorite.mutate({ id: job.id, value: !job.isFavorite }),
+      onToggleArchive: (job) => archive.mutate({ id: job.id, value: !job.isArchived }),
+      onEnrich: (job) => enrich.mutate(job.id),
+      onHistory: (job) => setHistoryFor(job),
+      busyId: duplicate.isPending || enrich.isPending ? (enrich.variables ?? null) : null,
+    }),
+    [remove, duplicate, favorite, archive, enrich],
+  );
+
+  const data = result.data;
+  const totalPages = data ? Math.max(1, Math.ceil(data.total / query.pageSize)) : 1;
+
+  const actions = (
+    <Button
+      onClick={() => {
+        setEditing(null);
+        setInsights(null);
+        setFormOpen(true);
+      }}
+    >
+      <Plus className="size-4" aria-hidden="true" />
+      New job
+    </Button>
+  );
 
   return (
-    <PageShell
-      title="Job descriptions"
-      description={DESCRIPTION}
-      actions={
-        <Button onClick={() => setDraft({ ...emptyDraft })}>
-          <Plus className="size-4" aria-hidden="true" />
-          Add job description
-        </Button>
-      }
-    >
-      {jobs.isPending ? (
-        <ListSkeleton rows={3} />
-      ) : jobs.isError ? (
-        <ErrorState error={jobs.error} onRetry={() => jobs.refetch()} />
-      ) : jobs.data.length === 0 ? (
+    <PageShell title="Job descriptions" description={DESCRIPTION} actions={actions}>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <JobSearch value={query.search} onChange={setSearch} />
+        <div className="flex flex-wrap items-center gap-2">
+          <JobFilters
+            query={query}
+            onEmploymentTypeChange={setEmploymentType}
+            onExperienceLevelChange={setExperienceLevel}
+            onStatusChange={setStatus}
+            onFavoritesChange={setFavoritesOnly}
+            onSortChange={setSort}
+            onReset={reset}
+            showReset={isFiltered}
+          />
+          <ToggleGroup
+            type="single"
+            value={view}
+            onValueChange={(value) => value && setView(value as "gallery" | "list")}
+            variant="outline"
+          >
+            <ToggleGroupItem value="gallery" aria-label="Gallery view">
+              <LayoutGrid className="size-4" aria-hidden="true" />
+            </ToggleGroupItem>
+            <ToggleGroupItem value="list" aria-label="List view">
+              <ListIcon className="size-4" aria-hidden="true" />
+            </ToggleGroupItem>
+          </ToggleGroup>
+        </div>
+      </div>
+
+      {result.isPending ? (
+        <CardsSkeleton count={6} />
+      ) : result.isError ? (
+        <ErrorState error={result.error} onRetry={() => result.refetch()} />
+      ) : !data || data.items.length === 0 ? (
         <EmptyState
-          icon={<BriefcaseBusiness className="size-5" aria-hidden="true" />}
-          title="No job descriptions saved"
-          description="Paste a posting to reuse it across every resume you score."
-          action={<Button onClick={() => setDraft({ ...emptyDraft })}>Add your first posting</Button>}
+          icon={<Briefcase className="size-5" aria-hidden="true" />}
+          title={isFiltered ? "No matching jobs" : "No job descriptions yet"}
+          description={
+            isFiltered
+              ? "Try a different search term or clear your filters."
+              : "Add the role you're applying for, then score your resumes against it."
+          }
+          action={
+            isFiltered ? (
+              <Button onClick={reset}>Clear filters</Button>
+            ) : (
+              <Button
+                onClick={() => {
+                  setEditing(null);
+                  setFormOpen(true);
+                }}
+              >
+                <Plus className="size-4" aria-hidden="true" />
+                New job
+              </Button>
+            )
+          }
         />
       ) : (
-        <div className="space-y-3">
-          {jobs.data.map((job) => (
-            <Card key={job.id}>
-              <CardContent className="flex flex-wrap items-start gap-4 py-4">
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium text-foreground">{job.title}</p>
-                  <p className="truncate text-xs text-muted-foreground">
-                    {job.company ? `${job.company} · ` : ""}
-                    {formatDateTime(job.createdAt)}
-                  </p>
-                  <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{job.description}</p>
-                </div>
-                <div className="flex gap-1">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={`Edit ${job.title}`}
-                    onClick={() => openEdit(job)}
-                  >
-                    <Pencil className="size-4" aria-hidden="true" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={`Delete ${job.title}`}
-                    disabled={remove.isPending}
-                    onClick={() => remove.mutate(job.id)}
-                  >
-                    <Trash2 className="size-4" aria-hidden="true" />
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+        <>
+          <p className="mb-3 text-sm text-muted-foreground" aria-live="polite">
+            {data.total.toLocaleString()} job{data.total === 1 ? "" : "s"}
+            {result.isFetching ? " · refreshing…" : ""}
+          </p>
+
+          {view === "gallery" ? (
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {data.items.map((job) => (
+                <JobCard key={job.id} job={job} handlers={handlers} />
+              ))}
+            </div>
+          ) : (
+            <JobList jobs={data.items} handlers={handlers} />
+          )}
+
+          {totalPages > 1 ? (
+            <Pagination className="mt-6">
+              <PaginationContent>
+                <PaginationItem>
+                  <PaginationPrevious
+                    href="#"
+                    aria-disabled={query.page <= 1}
+                    className={query.page <= 1 ? "pointer-events-none opacity-50" : ""}
+                    onClick={(event) => {
+                      event.preventDefault();
+                      setPage(Math.max(1, query.page - 1));
+                    }}
+                  />
+                </PaginationItem>
+                {Array.from({ length: totalPages }, (_, index) => index + 1).map((page) => (
+                  <PaginationItem key={page}>
+                    <PaginationLink
+                      href="#"
+                      isActive={page === query.page}
+                      onClick={(event) => {
+                        event.preventDefault();
+                        setPage(page);
+                      }}
+                    >
+                      {page}
+                    </PaginationLink>
+                  </PaginationItem>
+                ))}
+                <PaginationItem>
+                  <PaginationNext
+                    href="#"
+                    aria-disabled={query.page >= totalPages}
+                    className={query.page >= totalPages ? "pointer-events-none opacity-50" : ""}
+                    onClick={(event) => {
+                      event.preventDefault();
+                      setPage(Math.min(totalPages, query.page + 1));
+                    }}
+                  />
+                </PaginationItem>
+              </PaginationContent>
+            </Pagination>
+          ) : null}
+        </>
       )}
 
-      <Dialog
-        open={draft !== null}
-        onOpenChange={(open) => {
-          if (!open) {
-            setDraft(null);
-            setFormError(null);
-          }
+      <JobForm
+        open={formOpen}
+        job={editing}
+        isPending={create.isPending || update.isPending}
+        isAnalyzing={analyze.isPending}
+        insights={insights}
+        onOpenChange={(open) => (open ? setFormOpen(true) : closeForm())}
+        onAnalyze={(input) => analyze.mutate(input)}
+        onSubmit={({ changeNote, ...input }) => {
+          if (editing) update.mutate({ ...input, id: editing.id, changeNote });
+          else create.mutate(input);
         }}
-      >
-        <DialogContent className="max-w-xl">
-          <DialogHeader>
-            <DialogTitle>{draft?.id ? "Edit job description" : "New job description"}</DialogTitle>
-            <DialogDescription>Paste the full posting for the most accurate scoring.</DialogDescription>
-          </DialogHeader>
+      />
 
-          {draft ? (
-            <div className="space-y-3">
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <Label htmlFor="job-title">Job title</Label>
-                  <Input
-                    id="job-title"
-                    value={draft.title}
-                    onChange={(event) => setDraft({ ...draft, title: event.target.value })}
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="job-company">Company (optional)</Label>
-                  <Input
-                    id="job-company"
-                    value={draft.company}
-                    onChange={(event) => setDraft({ ...draft, company: event.target.value })}
-                  />
-                </div>
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="job-description">Description</Label>
-                <Textarea
-                  id="job-description"
-                  rows={10}
-                  value={draft.description}
-                  onChange={(event) => setDraft({ ...draft, description: event.target.value })}
-                />
-              </div>
-              {formError ? <ErrorState error={formError} title="Couldn't save" /> : null}
-            </div>
-          ) : null}
+      <JobDetail
+        job={viewing}
+        isEnriching={enrich.isPending}
+        onOpenChange={(open) => !open && setViewing(null)}
+        onEdit={handlers.onEdit}
+        onEnrich={(job) => enrich.mutate(job.id)}
+      />
 
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setDraft(null)}>
-              Cancel
-            </Button>
-            <Button disabled={save.isPending} onClick={() => draft && save.mutate(draft)}>
-              {save.isPending ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
-              Save
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <JobVersionHistory
+        open={historyFor !== null}
+        jobTitle={historyFor?.title ?? ""}
+        versions={versions.result.data ?? []}
+        isPending={versions.result.isPending}
+        isError={versions.result.isError}
+        error={versions.result.error}
+        restoringId={versions.restore.isPending ? versions.restore.variables.versionId : null}
+        onOpenChange={(open) => !open && setHistoryFor(null)}
+        onRetry={() => versions.result.refetch()}
+        onRestore={(version) => {
+          if (historyFor) versions.restore.mutate({ id: historyFor.id, versionId: version.id });
+        }}
+      />
     </PageShell>
   );
 }
