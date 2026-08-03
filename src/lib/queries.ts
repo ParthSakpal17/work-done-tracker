@@ -89,6 +89,8 @@ export const analysisDetailQuery = (id: string) =>
   queryOptions({
     queryKey: ["analyses", id, "detail"],
     queryFn: () => getAnalysisDetail({ data: { id } }),
+    // A missing/foreign report will never succeed — surface the error immediately.
+    retry: false,
   });
 
 export const adminOverviewQuery = queryOptions({
