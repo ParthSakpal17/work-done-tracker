@@ -284,7 +284,7 @@ export const settingsService = {
       await Promise.all([
         profileRepository.find(db, userId),
         settingsRepository.findPreferences(db, userId),
-        resumeRepository.listPage(db, userId, {
+        resumeRepository.listByUser(db, userId, {
           search: "",
           favoritesOnly: false,
           fileType: "all",
@@ -292,7 +292,7 @@ export const settingsService = {
           page: 1,
           pageSize: 200,
         }),
-        jobRepository.listPage(db, userId, {
+        jobRepository.listByUser(db, userId, {
           search: "",
           status: "all",
           favoritesOnly: false,
@@ -303,7 +303,7 @@ export const settingsService = {
           page: 1,
           pageSize: 200,
         }),
-        analysisRepository.list(db, userId),
+        analysisRepository.listByUser(db, userId, 500),
         billingRepository.findSubscription(db, userId),
         billingRepository.listInvoices(db, userId),
         billingRepository.listPayments(db, userId),
