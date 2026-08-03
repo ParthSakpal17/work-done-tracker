@@ -77,7 +77,7 @@ function AuthPage() {
     setPending("google");
     try {
       const result = await lovable.auth.signInWithOAuth("google", {
-        redirect_uri: `${window.location.origin}/auth/callback`,
+        redirect_uri: `${window.location.origin}/auth-callback`,
       });
       if (result.error) {
         toast.error(errorMessage(result.error, "Google sign-in failed"));
