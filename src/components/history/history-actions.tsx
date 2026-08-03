@@ -16,7 +16,7 @@ export type HistoryRowActions = {
   onDuplicate: (record: AnalysisRecord) => void;
   onDownload: (record: AnalysisRecord) => void;
   onDelete: (record: AnalysisRecord) => void;
-  busy?: boolean;
+  busy: boolean;
 };
 
 /** Per-row action set: favourite toggle plus an overflow menu. */
@@ -51,7 +51,10 @@ export function HistoryActions({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-52">
-          <DropdownMenuItem disabled={!canRerun || actions.busy} onSelect={() => actions.onRerun(record)}>
+          <DropdownMenuItem
+            disabled={!canRerun || actions.busy}
+            onSelect={() => actions.onRerun(record)}
+          >
             <RefreshCw className="size-4" aria-hidden="true" />
             Re-run analysis
           </DropdownMenuItem>
@@ -65,7 +68,7 @@ export function HistoryActions({
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem
-            variant="destructive"
+            className="text-destructive focus:text-destructive"
             disabled={actions.busy}
             onSelect={() => actions.onDelete(record)}
           >
