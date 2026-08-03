@@ -143,37 +143,84 @@ export type Database = {
         }
         Relationships: []
       }
+      resume_parsed_data: {
+        Row: {
+          char_count: number
+          content: string
+          created_at: string
+          id: string
+          parser: string
+          resume_id: string
+          updated_at: string
+          user_id: string
+          word_count: number
+        }
+        Insert: {
+          char_count?: number
+          content?: string
+          created_at?: string
+          id?: string
+          parser?: string
+          resume_id: string
+          updated_at?: string
+          user_id: string
+          word_count?: number
+        }
+        Update: {
+          char_count?: number
+          content?: string
+          created_at?: string
+          id?: string
+          parser?: string
+          resume_id?: string
+          updated_at?: string
+          user_id?: string
+          word_count?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "resume_parsed_data_resume_id_fkey"
+            columns: ["resume_id"]
+            isOneToOne: true
+            referencedRelation: "resumes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       resumes: {
         Row: {
           created_at: string
-          extracted_text: string | null
           file_name: string
           file_size: number
           file_type: string
           id: string
+          is_favorite: boolean
           storage_path: string
+          title: string
           updated_at: string
           user_id: string
         }
         Insert: {
           created_at?: string
-          extracted_text?: string | null
           file_name: string
           file_size?: number
           file_type: string
           id?: string
+          is_favorite?: boolean
           storage_path: string
+          title: string
           updated_at?: string
           user_id: string
         }
         Update: {
           created_at?: string
-          extracted_text?: string | null
           file_name?: string
           file_size?: number
           file_type?: string
           id?: string
+          is_favorite?: boolean
           storage_path?: string
+          title?: string
           updated_at?: string
           user_id?: string
         }
