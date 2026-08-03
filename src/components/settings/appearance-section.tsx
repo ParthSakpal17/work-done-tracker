@@ -31,7 +31,7 @@ export function AppearanceSection({
   onSave: (patch: PreferencesPatch) => void;
 }) {
   const { setTheme } = useTheme();
-  const [theme, setThemeValue] = useState(preferences.theme);
+  const [theme, setThemeValue] = useState<string>(preferences.theme);
   const [language, setLanguage] = useState(preferences.language);
   const [timezone, setTimezone] = useState(preferences.timezone);
 
@@ -43,7 +43,7 @@ export function AppearanceSection({
 
   const apply = () => {
     setTheme(resolveTheme(theme));
-    onSave({ theme: theme as PreferencesRecord["theme"], language, timezone });
+    onSave({ theme: theme as "light" | "dark" | "system", language, timezone });
   };
 
   return (
