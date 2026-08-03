@@ -16,61 +16,94 @@ export type Database = {
     Tables: {
       analyses: {
         Row: {
+          action_verb_score: number
           ats_score: number
           created_at: string
           education_score: number
           experience_score: number
+          formatting_score: number
+          grammar_score: number
           id: string
           job_description_id: string | null
           job_title: string
           keyword_score: number
           matched_keywords: Json
           missing_keywords: Json
+          missing_skills: Json
           model: string
+          priority_improvements: Json
+          project_score: number
+          provider: string
+          readability_score: number
           resume_id: string | null
           resume_name: string
           skills_score: number
+          strengths: Json
           suggestions: Json
           summary: string
           user_id: string
+          weak_sections: Json
+          weaknesses: Json
         }
         Insert: {
+          action_verb_score?: number
           ats_score?: number
           created_at?: string
           education_score?: number
           experience_score?: number
+          formatting_score?: number
+          grammar_score?: number
           id?: string
           job_description_id?: string | null
           job_title?: string
           keyword_score?: number
           matched_keywords?: Json
           missing_keywords?: Json
+          missing_skills?: Json
           model?: string
+          priority_improvements?: Json
+          project_score?: number
+          provider?: string
+          readability_score?: number
           resume_id?: string | null
           resume_name?: string
           skills_score?: number
+          strengths?: Json
           suggestions?: Json
           summary?: string
           user_id: string
+          weak_sections?: Json
+          weaknesses?: Json
         }
         Update: {
+          action_verb_score?: number
           ats_score?: number
           created_at?: string
           education_score?: number
           experience_score?: number
+          formatting_score?: number
+          grammar_score?: number
           id?: string
           job_description_id?: string | null
           job_title?: string
           keyword_score?: number
           matched_keywords?: Json
           missing_keywords?: Json
+          missing_skills?: Json
           model?: string
+          priority_improvements?: Json
+          project_score?: number
+          provider?: string
+          readability_score?: number
           resume_id?: string | null
           resume_name?: string
           skills_score?: number
+          strengths?: Json
           suggestions?: Json
           summary?: string
           user_id?: string
+          weak_sections?: Json
+          weaknesses?: Json
         }
         Relationships: [
           {

@@ -1,9 +1,8 @@
-import { generateText, Output } from "ai";
-
-import { jobInsightsSchema, type JobInsights } from "@/lib/schemas";
-import { htmlToPlainText } from "@/lib/jobs/rich-text";
+import { AiProviderError, aiFailureMessage, isRetryable } from "@/lib/ai/provider";
+import { resolveAiProvider } from "@/lib/ai/registry.server";
 import { dedupeKeywords, extractKeywords } from "@/lib/jobs/keywords";
-import { ANALYSIS_MODEL, createLovableAiGatewayProvider } from "./gateway.server";
+import { htmlToPlainText } from "@/lib/jobs/rich-text";
+import { jobInsightsSchema, type JobInsights } from "@/lib/schemas";
 
 const SYSTEM_PROMPT = `You are a technical recruiter who structures raw job postings.
 
@@ -18,7 +17,7 @@ Rules:
 - Never invent requirements that are not in the posting.`;
 
 export class JobInsightsError extends Error {
-  status: number;
+  readonly status: number;
   constructor(message: string, status: number) {
     super(message);
     this.name = "JobInsightsError";
@@ -27,13 +26,9 @@ export class JobInsightsError extends Error {
 }
 
 function normalise(insights: JobInsights, fallbackText: string): JobInsights {
-  const keywords = dedupeKeywords(
-    [...insights.keywords, ...extractKeywords(fallbackText, 20)],
-    40,
-  );
   return {
     summary: insights.summary.trim(),
-    keywords,
+    keywords: dedupeKeywords([...insights.keywords, ...extractKeywords(fallbackText, 20)], 40),
     required_skills: dedupeKeywords(insights.required_skills, 30),
     preferred_skills: dedupeKeywords(insights.preferred_skills, 30),
     responsibilities: insights.responsibilities
@@ -45,54 +40,36 @@ function normalise(insights: JobInsights, fallbackText: string): JobInsights {
   };
 }
 
-function extractStatus(error: unknown): number | undefined {
-  if (error && typeof error === "object") {
-    const candidate = error as { statusCode?: unknown; status?: unknown };
-    if (typeof candidate.statusCode === "number") return candidate.statusCode;
-    if (typeof candidate.status === "number") return candidate.status;
-  }
-  return undefined;
-}
-
 /** Structures a job posting: summary, keywords, skills, responsibilities. */
 export async function extractJobInsights(params: {
-  apiKey: string;
   title: string;
   description: string;
+  provider?: string;
   model?: string;
 }): Promise<{ insights: JobInsights; model: string }> {
-  const gateway = createLovableAiGatewayProvider(params.apiKey);
-  const modelId = params.model ?? ANALYSIS_MODEL;
+  const provider = resolveAiProvider(params.provider);
   const text = htmlToPlainText(params.description).slice(0, 20000);
 
-  let lastError: unknown;
+  let lastError: AiProviderError | undefined;
 
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
-      const { output } = await generateText({
-        model: gateway(modelId),
+      const { output, model } = await provider.generateStructured({
         system: SYSTEM_PROMPT,
         prompt: `JOB TITLE: ${params.title}\n\nJOB POSTING:\n"""\n${text}\n"""\n\nStructure this posting.`,
-        output: Output.object({ schema: jobInsightsSchema }),
+        schema: jobInsightsSchema,
+        ...(params.model ? { model: params.model } : {}),
       });
-      return { insights: normalise(output, text), model: modelId };
+      return { insights: normalise(output, text), model };
     } catch (error) {
+      if (!(error instanceof AiProviderError)) throw error;
       lastError = error;
-      const status = extractStatus(error);
-      if (status === 429 || status === 402) break;
+      if (!isRetryable(error.kind)) break;
     }
   }
 
-  const status = extractStatus(lastError);
-  if (status === 429) {
-    throw new JobInsightsError("The AI service is busy right now. Please try again shortly.", 429);
-  }
-  if (status === 402) {
-    throw new JobInsightsError(
-      "AI credits are exhausted for this workspace. Add credits to continue.",
-      402,
-    );
-  }
-  console.error("[ai] job insights failed", lastError);
-  throw new JobInsightsError("The AI could not structure this posting. Please try again.", 500);
+  throw new JobInsightsError(
+    lastError?.message ?? aiFailureMessage("unavailable"),
+    lastError?.status ?? 503,
+  );
 }

@@ -104,13 +104,25 @@ export type AnalysisRecord = {
   skillsScore: number;
   experienceScore: number;
   educationScore: number;
+  projectScore: number;
+  grammarScore: number;
+  formattingScore: number;
+  readabilityScore: number;
+  actionVerbScore: number;
   matchedKeywords: string[];
   missingKeywords: string[];
+  missingSkills: string[];
+  strengths: string[];
+  weaknesses: string[];
+  weakSections: WeakSection[];
   suggestions: Suggestion[];
+  priorityImprovements: Suggestion[];
   summary: string;
   model: string;
+  provider: string;
   createdAt: string;
 };
+
 
 export type ProfileRecord = {
   id: string;

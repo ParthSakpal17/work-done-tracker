@@ -1,4 +1,4 @@
-import { getAiConfig } from "@/config/server.config";
+
 import type { JobRecord, JobVersionRecord, Paginated } from "@/lib/dto";
 import { extractKeywords } from "@/lib/jobs/keywords";
 import { sanitizeRichText } from "@/lib/jobs/rich-text";
@@ -185,15 +185,10 @@ export const jobService = {
   /** AI enrichment for an unsaved draft — no persistence. */
   async analyzeDraft(title: string, description: string): Promise<JobInsights> {
     const { extractJobInsights } = await import("@/lib/ai/job-insights.server");
-    const { apiKey, model } = getAiConfig();
-    const { insights } = await extractJobInsights({
-      apiKey,
-      title,
-      description,
-      ...(model ? { model } : {}),
-    });
+    const { insights } = await extractJobInsights({ title, description });
     return insights;
   },
+
 
   /** AI enrichment for a saved job — persists summary, keywords and skills. */
   async enrich(db: Db, userId: string, id: string): Promise<JobRecord> {

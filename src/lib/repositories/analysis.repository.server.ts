@@ -1,6 +1,12 @@
 import type { AnalysisRecord } from "@/lib/dto";
 import { num, nullableStr, str, strArray, type Db, type Row } from "@/lib/repositories/base.server";
-import { suggestionSchema, type AnalysisResult, type Suggestion } from "@/lib/schemas";
+import {
+  suggestionSchema,
+  weakSectionSchema,
+  type AnalysisResult,
+  type Suggestion,
+  type WeakSection,
+} from "@/lib/schemas";
 
 function toSuggestions(value: unknown): Suggestion[] {
   if (!Array.isArray(value)) return [];
@@ -8,6 +14,20 @@ function toSuggestions(value: unknown): Suggestion[] {
     const parsed = suggestionSchema.safeParse(item);
     return parsed.success ? [parsed.data] : [];
   });
+}
+
+function toWeakSections(value: unknown): WeakSection[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((item) => {
+    const parsed = weakSectionSchema.safeParse(item);
+    return parsed.success ? [parsed.data] : [];
+  });
+}
+
+/** Columns added after launch may be null on historic rows; default them to 0. */
+function optionalNum(row: Row, key: string): number {
+  const value = row[key];
+  return typeof value === "number" ? value : 0;
 }
 
 export function mapAnalysisRow(row: Row): AnalysisRecord {
@@ -22,11 +42,22 @@ export function mapAnalysisRow(row: Row): AnalysisRecord {
     skillsScore: num(row, "skills_score"),
     experienceScore: num(row, "experience_score"),
     educationScore: num(row, "education_score"),
+    projectScore: optionalNum(row, "project_score"),
+    grammarScore: optionalNum(row, "grammar_score"),
+    formattingScore: optionalNum(row, "formatting_score"),
+    readabilityScore: optionalNum(row, "readability_score"),
+    actionVerbScore: optionalNum(row, "action_verb_score"),
     matchedKeywords: strArray(row["matched_keywords"]),
     missingKeywords: strArray(row["missing_keywords"]),
+    missingSkills: strArray(row["missing_skills"]),
+    strengths: strArray(row["strengths"]),
+    weaknesses: strArray(row["weaknesses"]),
+    weakSections: toWeakSections(row["weak_sections"]),
     suggestions: toSuggestions(row["suggestions"]),
+    priorityImprovements: toSuggestions(row["priority_improvements"]),
     summary: str(row, "summary"),
     model: str(row, "model"),
+    provider: nullableStr(row, "provider") ?? "",
     createdAt: str(row, "created_at"),
   };
 }
@@ -63,6 +94,7 @@ export const analysisRepository = {
       resumeName: string;
       jobTitle: string;
       model: string;
+      provider: string;
       result: AnalysisResult;
     },
   ): Promise<AnalysisRecord> {
@@ -80,17 +112,29 @@ export const analysisRepository = {
         skills_score: result.skills_score,
         experience_score: result.experience_score,
         education_score: result.education_score,
+        project_score: result.project_score,
+        grammar_score: result.grammar_score,
+        formatting_score: result.formatting_score,
+        readability_score: result.readability_score,
+        action_verb_score: result.action_verb_score,
         matched_keywords: result.matched_keywords,
         missing_keywords: result.missing_keywords,
+        missing_skills: result.missing_skills,
+        strengths: result.strengths,
+        weaknesses: result.weaknesses,
+        weak_sections: result.weak_sections,
         suggestions: result.suggestions,
+        priority_improvements: result.priority_improvements,
         summary: result.summary,
         model: input.model,
+        provider: input.provider,
       })
       .select("*")
       .single();
     if (error || !data) throw new Error(error?.message ?? "Could not save the analysis");
     return mapAnalysisRow(data as Row);
   },
+
 
   async remove(db: Db, userId: string, id: string): Promise<void> {
     const { error } = await db.from("analyses").delete().eq("id", id).eq("user_id", userId);

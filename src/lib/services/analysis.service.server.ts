@@ -1,4 +1,4 @@
-import { getAiConfig, getServerConfig } from "@/config/server.config";
+import { getServerConfig } from "@/config/server.config";
 import type { AnalysisRecord, ReportFileResult } from "@/lib/dto";
 import { analysisRepository } from "@/lib/repositories/analysis.repository.server";
 import type { Db } from "@/lib/repositories/base.server";
@@ -29,7 +29,7 @@ export const analysisService = {
   ): Promise<AnalysisRecord> {
     await usageService.assertWithinQuota(db, userId);
 
-    const { apiKey, model: configuredModel } = getAiConfig();
+
 
     const [resume, job] = await Promise.all([
       resumeService.textFor(db, userId, input.resumeId),
@@ -44,12 +44,10 @@ export const analysisService = {
     }
 
     const { analyzeResumeAgainstJob } = await import("@/lib/ai/analysis.server");
-    const { result, model } = await analyzeResumeAgainstJob({
-      apiKey,
+    const { result, model, providerId } = await analyzeResumeAgainstJob({
       resumeText: resume.text,
       jobTitle: job.title,
       jobDescription: htmlToPlainText(job.description),
-      ...(configuredModel ? { model: configuredModel } : {}),
     });
 
     const record = await analysisRepository.create(db, userId, {
@@ -58,8 +56,10 @@ export const analysisService = {
       resumeName: resume.fileName,
       jobTitle: job.title,
       model,
+      provider: providerId,
       result,
     });
+
 
     await usageService.recordAnalysis(db, userId);
     return record;
