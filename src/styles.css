@@ -197,3 +197,29 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-xl);
 }
+
+/* Printable report: drop app chrome and keep sections whole across pages. */
+@media print {
+  :root {
+    color-scheme: light;
+  }
+
+  aside,
+  [data-sidebar],
+  header button,
+  [role="tablist"] {
+    display: none !important;
+  }
+
+  main {
+    padding: 0 !important;
+  }
+
+  .break-inside-avoid {
+    break-inside: avoid;
+  }
+
+  [data-slot="card"] {
+    box-shadow: none !important;
+  }
+}
