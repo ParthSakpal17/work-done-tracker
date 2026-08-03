@@ -3,7 +3,7 @@ import type { AnalysisRecord, ReportFileResult } from "@/lib/dto";
 import { analysisRepository } from "@/lib/repositories/analysis.repository.server";
 import type { Db } from "@/lib/repositories/base.server";
 import { jobRepository } from "@/lib/repositories/job.repository.server";
-import { resumeRepository } from "@/lib/repositories/resume.repository.server";
+import { resumeService } from "@/lib/services/resume.service.server";
 import { usageService } from "@/lib/services/usage.service.server";
 
 export const analysisService = {
@@ -31,7 +31,7 @@ export const analysisService = {
     const { apiKey, model: configuredModel } = getAiConfig();
 
     const [resume, job] = await Promise.all([
-      resumeRepository.findText(db, userId, input.resumeId),
+      resumeService.textFor(db, userId, input.resumeId),
       jobRepository.findById(db, userId, input.jobDescriptionId),
     ]);
 
