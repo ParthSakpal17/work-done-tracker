@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { formatDateTime } from "@/lib/format";
-import { analysesQuery, planUsageQuery, profileQuery, resumesQuery } from "@/lib/queries";
+import { analysesQuery, planUsageQuery, profileQuery, resumeOptionsQuery } from "@/lib/queries";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
@@ -36,7 +36,7 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
       context.queryClient.ensureQueryData(profileQuery),
       context.queryClient.ensureQueryData(planUsageQuery),
       context.queryClient.ensureQueryData(analysesQuery),
-      context.queryClient.ensureQueryData(resumesQuery),
+      context.queryClient.ensureQueryData(resumeOptionsQuery),
     ]),
   component: DashboardPage,
 });
@@ -46,7 +46,7 @@ function DashboardPage() {
   const { data: profile } = useSuspenseQuery(profileQuery);
   const { data: plan } = useSuspenseQuery(planUsageQuery);
   const { data: analyses } = useSuspenseQuery(analysesQuery);
-  const { data: resumes } = useSuspenseQuery(resumesQuery);
+  const { data: resumes } = useSuspenseQuery(resumeOptionsQuery);
 
   const latest = analyses[0];
   const best = analyses.reduce((max, item) => Math.max(max, item.atsScore), 0);
@@ -145,7 +145,7 @@ function DashboardPage() {
           <div className="grid grid-cols-2 gap-4">
             <StatCard icon={TrendingUp} label="Best score" value={analyses.length ? `${best}` : "—"} />
             <StatCard icon={History} label="Average" value={analyses.length ? `${average}` : "—"} />
-            <StatCard icon={FileText} label="Resumes" value={`${resumes.length}`} />
+            <StatCard icon={FileText} label="Resumes" value={`${resumes.total}`} />
             <StatCard icon={Sparkles} label="Analyses" value={`${analyses.length}`} />
           </div>
         </div>

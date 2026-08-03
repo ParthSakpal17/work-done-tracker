@@ -1,85 +1,133 @@
-import type { ResumeRecord } from "@/lib/dto";
+import type { ResumeRecord, ResumeParsedData } from "@/lib/dto";
 import { num, nullableStr, str, type Db, type Row } from "@/lib/repositories/base.server";
+import type { ResumeListQuery } from "@/lib/schemas";
 
-const LIST_COLUMNS = "id, file_name, file_type, file_size, created_at, extracted_text";
+/**
+ * Resume file records. Parsed text lives in its own table and is read through
+ * `resumeParsedDataRepository` — never joined into the file record by default.
+ */
+const LIST_COLUMNS =
+  "id, title, file_name, storage_path, file_type, file_size, is_favorite, created_at, updated_at";
 
-function mapResume(row: Row): ResumeRecord {
-  const text = nullableStr(row, "extracted_text") ?? "";
+const SORT_COLUMNS: Record<ResumeListQuery["sort"], { column: string; ascending: boolean }> = {
+  newest: { column: "created_at", ascending: false },
+  oldest: { column: "created_at", ascending: true },
+  name_asc: { column: "title", ascending: true },
+  name_desc: { column: "title", ascending: false },
+  size_desc: { column: "file_size", ascending: false },
+  size_asc: { column: "file_size", ascending: true },
+};
+
+export function mapResume(row: Row, parsed?: ResumeParsedData | null): ResumeRecord {
   return {
     id: str(row, "id"),
+    title: str(row, "title"),
     fileName: str(row, "file_name"),
+    storagePath: str(row, "storage_path"),
     fileType: str(row, "file_type"),
     fileSize: num(row, "file_size"),
+    isFavorite: row["is_favorite"] === true,
     createdAt: str(row, "created_at"),
-    hasText: text.length > 0,
-    charCount: text.length,
+    updatedAt: str(row, "updated_at"),
+    hasText: (parsed?.charCount ?? 0) > 0,
+    charCount: parsed?.charCount ?? 0,
+    wordCount: parsed?.wordCount ?? 0,
   };
 }
 
+export type ResumeInsert = {
+  title: string;
+  fileName: string;
+  storagePath: string;
+  fileType: string;
+  fileSize: number;
+  isFavorite?: boolean;
+};
+
 export const resumeRepository = {
-  async listByUser(db: Db, userId: string): Promise<ResumeRecord[]> {
+  async listByUser(
+    db: Db,
+    userId: string,
+    query: ResumeListQuery,
+  ): Promise<{ rows: Row[]; total: number }> {
+    const sort = SORT_COLUMNS[query.sort];
+    let builder = db
+      .from("resumes")
+      .select(LIST_COLUMNS, { count: "exact" })
+      .eq("user_id", userId);
+
+    if (query.search) {
+      const term = `%${query.search.replace(/[%_]/g, "")}%`;
+      builder = builder.or(`title.ilike.${term},file_name.ilike.${term}`);
+    }
+    if (query.fileType !== "all") builder = builder.eq("file_type", query.fileType);
+    if (query.favoritesOnly) builder = builder.eq("is_favorite", true);
+
+    const from = (query.page - 1) * query.pageSize;
+    const { data, error, count } = await builder
+      .order(sort.column, { ascending: sort.ascending })
+      .range(from, from + query.pageSize - 1);
+
+    if (error) throw new Error(error.message);
+    return { rows: (data ?? []) as Row[], total: count ?? 0 };
+  },
+
+  async findById(db: Db, userId: string, id: string): Promise<Row | null> {
     const { data, error } = await db
       .from("resumes")
       .select(LIST_COLUMNS)
-      .eq("user_id", userId)
-      .order("created_at", { ascending: false });
-    if (error) throw new Error(error.message);
-    return (data ?? []).map((row) => mapResume(row as Row));
-  },
-
-  async findText(db: Db, userId: string, id: string) {
-    const { data, error } = await db
-      .from("resumes")
-      .select("id, file_name, extracted_text")
       .eq("id", id)
       .eq("user_id", userId)
       .maybeSingle();
     if (error) throw new Error(error.message);
-    if (!data) return null;
-    const row = data as Row;
-    return {
-      id: str(row, "id"),
-      fileName: str(row, "file_name"),
-      text: nullableStr(row, "extracted_text") ?? "",
-    };
+    return (data as Row | null) ?? null;
   },
 
   async findStoragePath(db: Db, userId: string, id: string): Promise<string | null> {
-    const { data, error } = await db
-      .from("resumes")
-      .select("storage_path")
-      .eq("id", id)
-      .eq("user_id", userId)
-      .maybeSingle();
-    if (error) throw new Error(error.message);
-    return data ? nullableStr(data as Row, "storage_path") : null;
+    const row = await this.findById(db, userId, id);
+    return row ? nullableStr(row, "storage_path") : null;
   },
 
-  async create(
-    db: Db,
-    userId: string,
-    input: {
-      fileName: string;
-      storagePath: string;
-      fileType: string;
-      fileSize: number;
-      extractedText: string;
-    },
-  ): Promise<ResumeRecord> {
+  async create(db: Db, userId: string, input: ResumeInsert): Promise<Row> {
     const { data, error } = await db
       .from("resumes")
       .insert({
         user_id: userId,
+        title: input.title,
         file_name: input.fileName,
         storage_path: input.storagePath,
         file_type: input.fileType,
         file_size: input.fileSize,
-        extracted_text: input.extractedText,
+        is_favorite: input.isFavorite ?? false,
       })
       .select(LIST_COLUMNS)
       .single();
     if (error || !data) throw new Error(error?.message ?? "Could not save resume");
-    return mapResume(data as Row);
+    return data as Row;
+  },
+
+  async update(
+    db: Db,
+    userId: string,
+    id: string,
+    patch: Partial<{
+      title: string;
+      file_name: string;
+      storage_path: string;
+      file_type: string;
+      file_size: number;
+      is_favorite: boolean;
+    }>,
+  ): Promise<Row> {
+    const { data, error } = await db
+      .from("resumes")
+      .update(patch)
+      .eq("id", id)
+      .eq("user_id", userId)
+      .select(LIST_COLUMNS)
+      .single();
+    if (error || !data) throw new Error(error?.message ?? "Resume not found");
+    return data as Row;
   },
 
   async remove(db: Db, userId: string, id: string): Promise<void> {

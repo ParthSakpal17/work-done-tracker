@@ -91,3 +91,34 @@ export const newPasswordSchema = z
     message: "Passwords do not match",
     path: ["confirm"],
   });
+
+/* ---------------------------------- resumes --------------------------------- */
+
+export const RESUME_SORTS = [
+  "newest",
+  "oldest",
+  "name_asc",
+  "name_desc",
+  "size_desc",
+  "size_asc",
+] as const;
+
+export const resumeListQuerySchema = z.object({
+  search: z.string().trim().max(120).default(""),
+  fileType: z.enum(["all", "pdf", "docx"]).default("all"),
+  favoritesOnly: z.boolean().default(false),
+  sort: z.enum(RESUME_SORTS).default("newest"),
+  page: z.number().int().min(1).max(1000).default(1),
+  pageSize: z.number().int().min(1).max(50).default(9),
+});
+export type ResumeListQuery = z.infer<typeof resumeListQuerySchema>;
+
+export const renameResumeSchema = z.object({
+  id: uuidSchema,
+  title: z.string().trim().min(1, "Name is required").max(160),
+});
+
+export const toggleFavoriteSchema = z.object({ id: uuidSchema, isFavorite: z.boolean() });
+
+export const replaceResumeSchema = createResumeSchema.extend({ id: uuidSchema });
+export type ReplaceResumeInput = z.infer<typeof replaceResumeSchema>;
