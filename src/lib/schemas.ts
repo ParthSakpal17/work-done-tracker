@@ -1,0 +1,91 @@
+import { z } from "zod";
+
+export const MAX_RESUME_BYTES = 10 * 1024 * 1024;
+
+export const ALLOWED_RESUME_TYPES = {
+  "application/pdf": "pdf",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx",
+} as const;
+
+export type ResumeFileType = (typeof ALLOWED_RESUME_TYPES)[keyof typeof ALLOWED_RESUME_TYPES];
+
+export const FREE_PLAN_ANALYSES_PER_MONTH = 3;
+
+export const uuidSchema = z.string().uuid("Invalid identifier");
+
+export const createResumeSchema = z.object({
+  storagePath: z.string().min(1).max(400),
+  fileName: z.string().trim().min(1, "File name is required").max(200),
+  fileType: z.enum(["pdf", "docx"]),
+  fileSize: z
+    .number()
+    .int()
+    .positive()
+    .max(MAX_RESUME_BYTES, "File must be 10MB or smaller"),
+});
+export type CreateResumeInput = z.infer<typeof createResumeSchema>;
+
+export const jobDescriptionSchema = z.object({
+  title: z.string().trim().min(2, "Title must be at least 2 characters").max(160),
+  company: z.string().trim().max(160).optional().or(z.literal("")),
+  description: z
+    .string()
+    .trim()
+    .min(50, "Paste at least 50 characters of the job description")
+    .max(20000, "Job description is too long (20,000 characters max)"),
+});
+export type JobDescriptionInput = z.infer<typeof jobDescriptionSchema>;
+
+export const updateJobDescriptionSchema = jobDescriptionSchema.extend({ id: uuidSchema });
+
+export const runAnalysisSchema = z.object({
+  resumeId: uuidSchema,
+  jobDescriptionId: uuidSchema,
+});
+
+export const suggestionSchema = z.object({
+  title: z.string(),
+  detail: z.string(),
+  priority: z.enum(["high", "medium", "low"]),
+});
+export type Suggestion = z.infer<typeof suggestionSchema>;
+
+export const analysisResultSchema = z.object({
+  ats_score: z.number().int().min(0).max(100),
+  keyword_score: z.number().int().min(0).max(100),
+  skills_score: z.number().int().min(0).max(100),
+  experience_score: z.number().int().min(0).max(100),
+  education_score: z.number().int().min(0).max(100),
+  matched_keywords: z.array(z.string()).max(60),
+  missing_keywords: z.array(z.string()).max(60),
+  suggestions: z.array(suggestionSchema).max(12),
+  summary: z.string(),
+});
+export type AnalysisResult = z.infer<typeof analysisResultSchema>;
+
+export const profileSchema = z.object({
+  fullName: z.string().trim().max(120).optional().or(z.literal("")),
+});
+
+export const emailPasswordSchema = z.object({
+  email: z.string().trim().email("Enter a valid email address").max(255),
+  password: z.string().min(8, "Password must be at least 8 characters").max(72),
+});
+
+export const signUpSchema = emailPasswordSchema.extend({
+  fullName: z.string().trim().min(2, "Enter your name").max(120),
+});
+
+export const resetRequestSchema = z.object({
+  email: z.string().trim().email("Enter a valid email address").max(255),
+});
+
+export const newPasswordSchema = z
+  .object({
+    password: z.string().min(8, "Password must be at least 8 characters").max(72),
+    confirm: z.string(),
+  })
+  .refine((values) => values.password === values.confirm, {
+    message: "Passwords do not match",
+    path: ["confirm"],
+  });
