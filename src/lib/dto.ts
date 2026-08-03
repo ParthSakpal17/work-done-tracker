@@ -6,12 +6,44 @@ import type { Suggestion } from "@/lib/schemas";
 
 export type ResumeRecord = {
   id: string;
+  /** Editable display name (rename target). */
+  title: string;
+  /** Original uploaded file name. */
   fileName: string;
+  storagePath: string;
   fileType: string;
   fileSize: number;
+  isFavorite: boolean;
   createdAt: string;
+  updatedAt: string;
   hasText: boolean;
   charCount: number;
+  wordCount: number;
+};
+
+/** Parsed resume text, persisted separately from the original file. */
+export type ResumeParsedData = {
+  resumeId: string;
+  content: string;
+  charCount: number;
+  wordCount: number;
+  parser: string;
+  updatedAt: string;
+};
+
+export type Paginated<T> = {
+  items: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+  pageCount: number;
+};
+
+export type ResumePreview = {
+  resume: ResumeRecord;
+  parsed: ResumeParsedData | null;
+  /** Short-lived signed URL for the original file. */
+  fileUrl: string | null;
 };
 
 export type JobRecord = {
