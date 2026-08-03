@@ -5,11 +5,18 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type {
   AnalysisDetail,
   AnalysisRecord,
+  Paginated,
   MutationResult,
   PlanState,
   ReportFileResult,
 } from "@/lib/dto";
-import { runAnalysisSchema, uuidSchema } from "@/lib/schemas";
+import {
+  analysisFavoriteSchema,
+  analysisIdsSchema,
+  analysisListQuerySchema,
+  runAnalysisSchema,
+  uuidSchema,
+} from "@/lib/schemas";
 
 const idSchema = z.object({ id: uuidSchema });
 
@@ -59,6 +66,55 @@ export const deleteAnalysis = createServerFn({ method: "POST" })
     const { analysisService } = await import("@/lib/services/analysis.service.server");
     await analysisService.remove(context.supabase, context.userId, data.id);
     return { ok: true };
+  });
+
+export const listAnalysisPage = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => analysisListQuerySchema.parse(input))
+  .handler(async ({ data, context }): Promise<Paginated<AnalysisRecord>> => {
+    const { analysisService } = await import("@/lib/services/analysis.service.server");
+    return analysisService.listPage(context.supabase, context.userId, data);
+  });
+
+export const setAnalysisFavorite = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => analysisFavoriteSchema.parse(input))
+  .handler(async ({ data, context }): Promise<AnalysisRecord> => {
+    const { analysisService } = await import("@/lib/services/analysis.service.server");
+    return analysisService.setFavorite(context.supabase, context.userId, data.id, data.isFavorite);
+  });
+
+export const duplicateAnalysis = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => idSchema.parse(input))
+  .handler(async ({ data, context }): Promise<AnalysisRecord> => {
+    const { analysisService } = await import("@/lib/services/analysis.service.server");
+    return analysisService.duplicate(context.supabase, context.userId, data.id);
+  });
+
+export const rerunAnalysis = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => idSchema.parse(input))
+  .handler(async ({ data, context }): Promise<AnalysisRecord> => {
+    const { analysisService } = await import("@/lib/services/analysis.service.server");
+    return analysisService.rerun(context.supabase, context.userId, data.id);
+  });
+
+export const deleteAnalyses = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => analysisIdsSchema.parse(input))
+  .handler(async ({ data, context }): Promise<MutationResult> => {
+    const { analysisService } = await import("@/lib/services/analysis.service.server");
+    await analysisService.removeMany(context.supabase, context.userId, data.ids);
+    return { ok: true };
+  });
+
+export const exportAnalyses = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => analysisIdsSchema.parse(input))
+  .handler(async ({ data, context }): Promise<AnalysisRecord[]> => {
+    const { analysisService } = await import("@/lib/services/analysis.service.server");
+    return analysisService.export(context.supabase, context.userId, data.ids);
   });
 
 export const runAnalysis = createServerFn({ method: "POST" })
