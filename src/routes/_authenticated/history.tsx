@@ -1,18 +1,22 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { History, Search, Sparkles, Trash2 } from "lucide-react";
+import { History, LayoutGrid, ListOrdered, MousePointerClick, Sparkles } from "lucide-react";
 import { useMemo, useState } from "react";
-import { toast } from "sonner";
 
 import { EmptyState, ErrorState, ListSkeleton } from "@/components/data-states";
+import { HistoryCompare } from "@/components/history/history-compare";
+import { HistoryFilters } from "@/components/history/history-filters";
+import { HistoryGrid } from "@/components/history/history-grid";
+import { HistoryPagination } from "@/components/history/history-pagination";
+import { HistorySearch } from "@/components/history/history-search";
+import { HistoryTimeline } from "@/components/history/history-timeline";
+import { HistoryToolbar } from "@/components/history/history-toolbar";
 import { PageShell } from "@/components/page-shell";
-import { ScoreChip } from "@/components/score";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { deleteAnalysis } from "@/lib/analyses.functions";
-import { errorMessage, formatDateTime } from "@/lib/format";
-import { analysesQuery } from "@/lib/queries";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { useHistory } from "@/hooks/use-history";
+import type { AnalysisRecord } from "@/lib/dto";
+import { jobOptionsQuery, resumeOptionsQuery } from "@/lib/queries";
 
 const TITLE = "Analysis history — ResumeRank AI";
 const DESCRIPTION = "Every resume and job description you've scored, newest first.";
@@ -42,28 +46,55 @@ export const Route = createFileRoute("/_authenticated/history")({
 });
 
 function HistoryPage() {
-  const queryClient = useQueryClient();
-  const analyses = useQuery(analysesQuery);
-  const [term, setTerm] = useState("");
+  const history = useHistory();
+  const resumes = useQuery(resumeOptionsQuery);
+  const jobs = useQuery(jobOptionsQuery);
+  const [compareOpen, setCompareOpen] = useState(false);
 
-  const remove = useMutation({
-    mutationFn: (id: string) => deleteAnalysis({ data: { id } }),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["analyses"] });
-      toast.success("Analysis deleted");
-    },
-    onError: (error) => toast.error("Couldn't delete", { description: errorMessage(error) }),
-  });
+  const busy =
+    history.remove.isPending ||
+    history.removeMany.isPending ||
+    history.duplicate.isPending ||
+    history.rerun.isPending ||
+    history.exportSelection.isPending ||
+    history.downloadSelection.isPending ||
+    history.downloadOne.isPending;
 
-  const filtered = useMemo(() => {
-    const needle = term.trim().toLowerCase();
-    const rows = analyses.data ?? [];
-    if (!needle) return rows;
-    return rows.filter(
-      (row) =>
-        row.jobTitle.toLowerCase().includes(needle) || row.resumeName.toLowerCase().includes(needle),
-    );
-  }, [analyses.data, term]);
+  const actions = useMemo(
+    () => ({
+      onToggleFavorite: (record: AnalysisRecord) =>
+        history.favorite.mutate({ id: record.id, isFavorite: !record.isFavorite }),
+      onRerun: (record: AnalysisRecord) => history.rerun.mutate(record.id),
+      onDuplicate: (record: AnalysisRecord) => history.duplicate.mutate(record.id),
+      onDownload: (record: AnalysisRecord) => history.downloadOne.mutate(record),
+      onDelete: (record: AnalysisRecord) => history.remove.mutate(record.id),
+      busy,
+    }),
+    [history, busy],
+  );
+
+  /** Comparison pair, always oldest first so deltas read as progress. */
+  const pair = useMemo(() => {
+    const picked = history.items.filter((item) => history.selected.includes(item.id));
+    if (picked.length !== 2) return { baseline: null, candidate: null };
+    const sorted = [...picked].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    return { baseline: sorted[0] ?? null, candidate: sorted[1] ?? null };
+  }, [history.items, history.selected]);
+
+  const showLoadMore = history.paging === "scroll";
+  const listProps = {
+    items: history.items,
+    selected: history.selected,
+    onSelect: history.toggleSelected,
+    actions,
+    ...(showLoadMore
+      ? {
+          hasNextPage: history.hasNextPage,
+          isFetchingNextPage: history.isFetchingNextPage,
+          onLoadMore: () => void history.fetchNextPage(),
+        }
+      : {}),
+  };
 
   return (
     <PageShell
@@ -78,71 +109,115 @@ function HistoryPage() {
         </Button>
       }
     >
-      {analyses.isPending ? (
-        <ListSkeleton rows={5} />
-      ) : analyses.isError ? (
-        <ErrorState error={analyses.error} onRetry={() => analyses.refetch()} />
-      ) : analyses.data.length === 0 ? (
-        <EmptyState
-          icon={<History className="size-5" aria-hidden="true" />}
-          title="No analyses yet"
-          description="Run your first analysis and it will show up here with its full report."
-          action={
-            <Button asChild>
-              <Link to="/analyze">Run an analysis</Link>
-            </Button>
-          }
-        />
-      ) : (
-        <div className="space-y-4">
-          <div className="relative max-w-sm">
-            <Search
-              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-              aria-hidden="true"
-            />
-            <Input
-              value={term}
-              onChange={(event) => setTerm(event.target.value)}
-              placeholder="Search by job title or resume"
-              className="pl-9"
-              aria-label="Search analyses"
-            />
-          </div>
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <HistorySearch
+            value={history.query.search}
+            onChange={(search) => history.update({ search })}
+          />
 
-          {filtered.length === 0 ? (
-            <EmptyState title="No matches" description={`Nothing matches “${term}”.`} />
-          ) : (
-            <div className="space-y-3">
-              {filtered.map((item) => (
-                <Card key={item.id} className="transition-colors hover:border-primary/40">
-                  <CardContent className="flex flex-wrap items-center gap-4 py-4">
-                    <Link
-                      to="/analysis/$analysisId"
-                      params={{ analysisId: item.id }}
-                      className="min-w-0 flex-1"
-                    >
-                      <p className="truncate font-medium text-foreground">{item.jobTitle}</p>
-                      <p className="truncate text-xs text-muted-foreground">
-                        {item.resumeName} · {formatDateTime(item.createdAt)}
-                      </p>
-                    </Link>
-                    <ScoreChip score={item.atsScore} />
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label={`Delete analysis for ${item.jobTitle}`}
-                      disabled={remove.isPending}
-                      onClick={() => remove.mutate(item.id)}
-                    >
-                      <Trash2 className="size-4" aria-hidden="true" />
-                    </Button>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          )}
+          <div className="flex items-center gap-2">
+            <ToggleGroup
+              type="single"
+              value={history.view}
+              onValueChange={(value) => {
+                if (value === "timeline" || value === "grid") history.setView(value);
+              }}
+              variant="outline"
+              aria-label="Layout"
+            >
+              <ToggleGroupItem value="timeline" aria-label="Timeline view">
+                <ListOrdered className="size-4" aria-hidden="true" />
+              </ToggleGroupItem>
+              <ToggleGroupItem value="grid" aria-label="Grid view">
+                <LayoutGrid className="size-4" aria-hidden="true" />
+              </ToggleGroupItem>
+            </ToggleGroup>
+
+            <Button
+              variant="outline"
+              onClick={() => history.setPaging(history.paging === "pages" ? "scroll" : "pages")}
+            >
+              <MousePointerClick className="size-4" aria-hidden="true" />
+              {history.paging === "pages" ? "Infinite scroll" : "Paged"}
+            </Button>
+          </div>
         </div>
-      )}
+
+        <HistoryFilters
+          query={history.query}
+          resumes={resumes.data?.items ?? []}
+          jobs={jobs.data?.items ?? []}
+          onChange={history.update}
+          onReset={history.reset}
+          showReset={history.hasFilters}
+        />
+
+        <HistoryToolbar
+          count={history.selected.length}
+          canCompare={history.selected.length === 2}
+          busy={busy}
+          onCompare={() => setCompareOpen(true)}
+          onExport={() => history.exportSelection.mutate(history.selected)}
+          onDownload={() => history.downloadSelection.mutate(history.selected)}
+          onDelete={() => history.removeMany.mutate(history.selected)}
+          onSelectAll={history.selectAllVisible}
+          onClear={history.clearSelection}
+        />
+
+        {history.isPending ? (
+          <ListSkeleton rows={5} />
+        ) : history.isError ? (
+          <ErrorState error={history.error} onRetry={history.refetch} />
+        ) : history.items.length === 0 ? (
+          history.hasFilters ? (
+            <EmptyState
+              title="No matches"
+              description="No analysis matches these filters yet."
+              action={
+                <Button variant="outline" onClick={history.reset}>
+                  Clear filters
+                </Button>
+              }
+            />
+          ) : (
+            <EmptyState
+              icon={<History className="size-5" aria-hidden="true" />}
+              title="No analyses yet"
+              description="Run your first analysis and it will show up here with its full report."
+              action={
+                <Button asChild>
+                  <Link to="/analyze">Run an analysis</Link>
+                </Button>
+              }
+            />
+          )
+        ) : (
+          <div className="space-y-4" aria-busy={history.isFetching}>
+            {history.view === "timeline" ? (
+              <HistoryTimeline {...listProps} />
+            ) : (
+              <HistoryGrid {...listProps} />
+            )}
+
+            {history.paging === "pages" ? (
+              <HistoryPagination
+                page={history.query.page}
+                pageCount={history.pageCount}
+                total={history.total}
+                onChange={(page) => history.update({ page })}
+              />
+            ) : null}
+          </div>
+        )}
+      </div>
+
+      <HistoryCompare
+        open={compareOpen}
+        onOpenChange={setCompareOpen}
+        baseline={pair.baseline}
+        candidate={pair.candidate}
+      />
     </PageShell>
   );
 }
