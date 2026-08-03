@@ -1,22 +1,46 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { Download, FileText, Loader2, Trash2, Upload } from "lucide-react";
-import { useRef } from "react";
+import { FileText, LayoutGrid, List as ListIcon, Loader2, Upload } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
-import { EmptyState, ErrorState, ListSkeleton, SuccessState } from "@/components/data-states";
+import { CardsSkeleton, EmptyState, ErrorState } from "@/components/data-states";
 import { PageShell } from "@/components/page-shell";
-import { Badge } from "@/components/ui/badge";
+import type { ResumeActionHandlers } from "@/components/resumes/resume-actions";
+import { ResumeCard } from "@/components/resumes/resume-card";
+import { ResumeFilters } from "@/components/resumes/resume-filters";
+import { ResumeList } from "@/components/resumes/resume-list";
+import { ResumePreview } from "@/components/resumes/resume-preview";
+import { ResumeRenameDialog } from "@/components/resumes/resume-rename-dialog";
+import { ResumeSearch } from "@/components/resumes/resume-search";
+import { ResumeUpload } from "@/components/resumes/resume-upload";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { useResumeUpload } from "@/hooks/use-resume-upload";
-import { errorMessage, formatBytes, formatDateTime } from "@/lib/format";
-import { resumesQuery } from "@/lib/queries";
-import { createResumeDownloadUrl, deleteResume } from "@/lib/resumes.functions";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import {
+  useDeleteResume,
+  useDuplicateResume,
+  useRenameResume,
+  useReplaceResume,
+  useResumePreview,
+  useResumes,
+  useToggleResumeFavorite,
+  useUploadResume,
+} from "@/hooks/use-resumes";
+import type { ResumeRecord } from "@/lib/dto";
+import { errorMessage } from "@/lib/format";
+import { createResumeDownloadUrl } from "@/lib/resumes.functions";
 import { ACCEPTED_RESUME_EXTENSIONS } from "@/lib/services/upload.service";
 
-const TITLE = "Resumes — ResumeRank AI";
-const DESCRIPTION = "Your uploaded resumes. Files stay private to your account.";
+const TITLE = "Resume library — ResumeRank AI";
+const DESCRIPTION = "Upload, organise and preview your resumes. Files stay private to your account.";
 
 export const Route = createFileRoute("/_authenticated/resumes")({
   head: () => ({
@@ -31,31 +55,32 @@ export const Route = createFileRoute("/_authenticated/resumes")({
   }),
   component: ResumesPage,
   pendingComponent: () => (
-    <PageShell title="Resumes" description={DESCRIPTION}>
-      <ListSkeleton rows={3} />
+    <PageShell title="Resume library" description={DESCRIPTION}>
+      <CardsSkeleton count={6} />
     </PageShell>
   ),
   errorComponent: ({ error }) => (
-    <PageShell title="Resumes" description={DESCRIPTION}>
+    <PageShell title="Resume library" description={DESCRIPTION}>
       <ErrorState error={error} />
     </PageShell>
   ),
 });
 
 function ResumesPage() {
-  const queryClient = useQueryClient();
-  const resumes = useQuery(resumesQuery);
-  const fileInput = useRef<HTMLInputElement>(null);
-  const upload = useResumeUpload();
+  const [view, setView] = useState<"gallery" | "list">("gallery");
+  const [renaming, setRenaming] = useState<ResumeRecord | null>(null);
+  const uploadInput = useRef<HTMLInputElement>(null);
 
-  const remove = useMutation({
-    mutationFn: (id: string) => deleteResume({ data: { id } }),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["resumes"] });
-      toast.success("Resume deleted");
-    },
-    onError: (error) => toast.error("Couldn't delete", { description: errorMessage(error) }),
-  });
+  const { query, setSearch, setFileType, setFavoritesOnly, setSort, setPage, reset, isFiltered, result } =
+    useResumes();
+
+  const upload = useUploadResume();
+  const replace = useReplaceResume();
+  const remove = useDeleteResume();
+  const rename = useRenameResume();
+  const favorite = useToggleResumeFavorite();
+  const duplicate = useDuplicateResume();
+  const preview = useResumePreview();
 
   const download = useMutation({
     mutationFn: (id: string) => createResumeDownloadUrl({ data: { id } }),
@@ -63,10 +88,28 @@ function ResumesPage() {
     onError: (error) => toast.error("Couldn't create a link", { description: errorMessage(error) }),
   });
 
-  const uploadButton = (
+  const handlers: ResumeActionHandlers = useMemo(
+    () => ({
+      onPreview: (resume) => preview.open(resume.id),
+      onRename: (resume) => setRenaming(resume),
+      onDelete: (resume) => remove.mutate(resume.id),
+      onDuplicate: (resume) => duplicate.mutate(resume.id),
+      onToggleFavorite: (resume) =>
+        favorite.mutate({ id: resume.id, isFavorite: !resume.isFavorite }),
+      onDownload: (resume) => download.mutate(resume.id),
+      onReplace: (resume, file) => replace.mutate({ id: resume.id, file }),
+      busy: replace.isPending || duplicate.isPending,
+    }),
+    [preview, remove, duplicate, favorite, download, replace],
+  );
+
+  const data = result.data;
+  const totalPages = data ? Math.max(1, Math.ceil(data.total / query.pageSize)) : 1;
+
+  const actions = (
     <>
       <input
-        ref={fileInput}
+        ref={uploadInput}
         type="file"
         accept={ACCEPTED_RESUME_EXTENSIONS}
         className="hidden"
@@ -76,7 +119,7 @@ function ResumesPage() {
           if (file) upload.mutate(file);
         }}
       />
-      <Button disabled={upload.isPending} onClick={() => fileInput.current?.click()}>
+      <Button disabled={upload.isPending} onClick={() => uploadInput.current?.click()}>
         {upload.isPending ? (
           <Loader2 className="size-4 animate-spin" aria-hidden="true" />
         ) : (
@@ -88,66 +131,137 @@ function ResumesPage() {
   );
 
   return (
-    <PageShell title="Resumes" description={DESCRIPTION} actions={uploadButton}>
-      {upload.isSuccess ? (
-        <SuccessState
-          title="Upload complete"
-          description={`${upload.data.fileName} is ready to analyse.`}
-        />
-      ) : null}
-      {upload.isError ? <ErrorState title="Upload failed" error={upload.error} className="mb-4" /> : null}
+    <PageShell title="Resume library" description={DESCRIPTION} actions={actions}>
+      <ResumeUpload
+        compact
+        onFile={(file) => upload.mutate(file)}
+        isUploading={upload.isPending || replace.isPending}
+        className="mb-6"
+      />
 
-      <div className="mt-4">
-        {resumes.isPending ? (
-          <ListSkeleton rows={3} />
-        ) : resumes.isError ? (
-          <ErrorState error={resumes.error} onRetry={() => resumes.refetch()} />
-        ) : resumes.data.length === 0 ? (
-          <EmptyState
-            icon={<FileText className="size-5" aria-hidden="true" />}
-            title="No resumes yet"
-            description="Upload a text-based PDF or DOCX to start scoring it against job descriptions."
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <ResumeSearch value={query.search} onChange={setSearch} />
+        <div className="flex flex-wrap items-center gap-2">
+          <ResumeFilters
+            query={query}
+            onFileTypeChange={setFileType}
+            onFavoritesChange={setFavoritesOnly}
+            onSortChange={setSort}
+            onReset={reset}
+            showReset={isFiltered}
           />
-        ) : (
-          <div className="space-y-3">
-            {resumes.data.map((resume) => (
-              <Card key={resume.id}>
-                <CardContent className="flex flex-wrap items-center gap-4 py-4">
-                  <div className="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                    <FileText className="size-5" aria-hidden="true" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-medium text-foreground">{resume.fileName}</p>
-                    <p className="truncate text-xs text-muted-foreground">
-                      {resume.fileType.toUpperCase()} · {formatBytes(resume.fileSize)} ·{" "}
-                      {formatDateTime(resume.createdAt)}
-                    </p>
-                  </div>
-                  <Badge variant="outline">{resume.charCount.toLocaleString()} chars</Badge>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={`Download ${resume.fileName}`}
-                    disabled={download.isPending}
-                    onClick={() => download.mutate(resume.id)}
-                  >
-                    <Download className="size-4" aria-hidden="true" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={`Delete ${resume.fileName}`}
-                    disabled={remove.isPending}
-                    onClick={() => remove.mutate(resume.id)}
-                  >
-                    <Trash2 className="size-4" aria-hidden="true" />
-                  </Button>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        )}
+          <ToggleGroup
+            type="single"
+            value={view}
+            onValueChange={(value) => value && setView(value as "gallery" | "list")}
+            variant="outline"
+          >
+            <ToggleGroupItem value="gallery" aria-label="Gallery view">
+              <LayoutGrid className="size-4" aria-hidden="true" />
+            </ToggleGroupItem>
+            <ToggleGroupItem value="list" aria-label="List view">
+              <ListIcon className="size-4" aria-hidden="true" />
+            </ToggleGroupItem>
+          </ToggleGroup>
+        </div>
       </div>
+
+      {result.isPending ? (
+        <CardsSkeleton count={6} />
+      ) : result.isError ? (
+        <ErrorState error={result.error} onRetry={() => result.refetch()} />
+      ) : !data || data.items.length === 0 ? (
+        <EmptyState
+          icon={<FileText className="size-5" aria-hidden="true" />}
+          title={isFiltered ? "No matching resumes" : "No resumes yet"}
+          description={
+            isFiltered
+              ? "Try a different search term or clear your filters."
+              : "Upload a text-based PDF or DOCX to start scoring it against job descriptions."
+          }
+          {...(isFiltered ? { action: <Button onClick={reset}>Clear filters</Button> } : {})}
+        />
+      ) : (
+        <>
+          <p className="mb-3 text-sm text-muted-foreground" aria-live="polite">
+            {data.total.toLocaleString()} resume{data.total === 1 ? "" : "s"}
+            {result.isFetching ? " · refreshing…" : ""}
+          </p>
+
+          {view === "gallery" ? (
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {data.items.map((resume) => (
+                <ResumeCard key={resume.id} resume={resume} handlers={handlers} />
+              ))}
+            </div>
+          ) : (
+            <ResumeList resumes={data.items} handlers={handlers} />
+          )}
+
+          {totalPages > 1 ? (
+            <Pagination className="mt-6">
+              <PaginationContent>
+                <PaginationItem>
+                  <PaginationPrevious
+                    href="#"
+                    aria-disabled={query.page <= 1}
+                    className={query.page <= 1 ? "pointer-events-none opacity-50" : ""}
+                    onClick={(event) => {
+                      event.preventDefault();
+                      setPage(Math.max(1, query.page - 1));
+                    }}
+                  />
+                </PaginationItem>
+                {Array.from({ length: totalPages }, (_, index) => index + 1).map((page) => (
+                  <PaginationItem key={page}>
+                    <PaginationLink
+                      href="#"
+                      isActive={page === query.page}
+                      onClick={(event) => {
+                        event.preventDefault();
+                        setPage(page);
+                      }}
+                    >
+                      {page}
+                    </PaginationLink>
+                  </PaginationItem>
+                ))}
+                <PaginationItem>
+                  <PaginationNext
+                    href="#"
+                    aria-disabled={query.page >= totalPages}
+                    className={query.page >= totalPages ? "pointer-events-none opacity-50" : ""}
+                    onClick={(event) => {
+                      event.preventDefault();
+                      setPage(Math.min(totalPages, query.page + 1));
+                    }}
+                  />
+                </PaginationItem>
+              </PaginationContent>
+            </Pagination>
+          ) : null}
+        </>
+      )}
+
+      <ResumeRenameDialog
+        open={renaming !== null}
+        initialTitle={renaming?.title ?? ""}
+        isPending={rename.isPending}
+        onOpenChange={(open) => !open && setRenaming(null)}
+        onSubmit={(title) => {
+          if (renaming) rename.mutate({ id: renaming.id, title });
+          setRenaming(null);
+        }}
+      />
+
+      <ResumePreview
+        open={preview.openId !== null}
+        onOpenChange={(open) => !open && preview.close()}
+        isPending={preview.result.isPending}
+        error={preview.result.isError ? preview.result.error : undefined}
+        {...(preview.result.data ? { data: preview.result.data } : {})}
+        onRetry={() => preview.result.refetch()}
+      />
     </PageShell>
   );
 }
