@@ -2,7 +2,13 @@
  * Typed transport objects shared by the service layer and the UI.
  * Client-safe: types only, no runtime dependencies on server code.
  */
-import type { Suggestion } from "@/lib/schemas";
+import type {
+  EmploymentType,
+  ExperienceLevel,
+  JobSource,
+  SalaryPeriod,
+  Suggestion,
+} from "@/lib/schemas";
 
 export type ResumeRecord = {
   id: string;
@@ -50,9 +56,42 @@ export type JobRecord = {
   id: string;
   title: string;
   company: string;
+  /** Rich text (sanitised HTML). */
   description: string;
+  location: string;
+  employmentType: EmploymentType;
+  experienceLevel: ExperienceLevel;
+  minExperienceYears: number | null;
+  education: string;
+  salaryMin: number | null;
+  salaryMax: number | null;
+  salaryCurrency: string;
+  salaryPeriod: SalaryPeriod;
+  requiredSkills: string[];
+  preferredSkills: string[];
+  responsibilities: string[];
+  keywords: string[];
+  aiSummary: string;
+  isFavorite: boolean;
+  isArchived: boolean;
+  source: JobSource;
+  sourceUrl: string | null;
+  externalId: string | null;
+  version: number;
   createdAt: string;
+  updatedAt: string;
 };
+
+/** Immutable snapshot of a job description at a point in time. */
+export type JobVersionRecord = {
+  id: string;
+  jobDescriptionId: string;
+  version: number;
+  changeNote: string;
+  createdAt: string;
+  snapshot: JobRecord;
+};
+
 
 export type AnalysisRecord = {
   id: string;
