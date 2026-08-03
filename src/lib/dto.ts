@@ -280,3 +280,96 @@ export type BillingActionResult = {
   redirectUrl: string | null;
   message: string;
 };
+
+/* --------------------------------------------------------------- settings */
+
+export type PreferencesRecord = {
+  theme: string;
+  language: string;
+  timezone: string;
+  reduceMotion: boolean;
+  highContrast: boolean;
+  largerText: boolean;
+  notifyProductEmails: boolean;
+  notifyAnalysisComplete: boolean;
+  notifyWeeklySummary: boolean;
+  notifyBillingAlerts: boolean;
+  notifySecurityAlerts: boolean;
+  privacyProfileDiscoverable: boolean;
+  privacyUsageAnalytics: boolean;
+  privacyAiTraining: boolean;
+  privacyRetentionDays: number;
+  updatedAt: string | null;
+};
+
+export type ApiKeyRecord = {
+  id: string;
+  name: string;
+  prefix: string;
+  scopes: string[];
+  lastUsedAt: string | null;
+  expiresAt: string | null;
+  revokedAt: string | null;
+  createdAt: string;
+};
+
+/** Returned once, at creation time — the plaintext token is never stored. */
+export type ApiKeyIssued = {
+  key: ApiKeyRecord;
+  token: string;
+};
+
+export type SessionRecord = {
+  id: string;
+  device: string;
+  browser: string;
+  platform: string;
+  ipAddress: string;
+  location: string;
+  isCurrent: boolean;
+  lastSeenAt: string;
+  revokedAt: string | null;
+  createdAt: string;
+};
+
+export type ConnectedAccountRecord = {
+  id: string;
+  provider: string;
+  accountEmail: string;
+  accountLabel: string;
+  status: string;
+  connectedAt: string;
+};
+
+export type AuditEntryRecord = {
+  id: string;
+  action: string;
+  category: string;
+  description: string;
+  ipAddress: string;
+  userAgent: string;
+  createdAt: string;
+};
+
+export type SecurityState = {
+  email: string;
+  emailConfirmed: boolean;
+  hasPassword: boolean;
+  providers: string[];
+  lastSignInAt: string | null;
+  activeSessions: number;
+  activeApiKeys: number;
+};
+
+/** Everything /settings renders, resolved in a single round trip. */
+export type SettingsOverview = {
+  profile: ProfileRecord;
+  preferences: PreferencesRecord;
+  security: SecurityState;
+  apiKeys: ApiKeyRecord[];
+  sessions: SessionRecord[];
+  connectedAccounts: ConnectedAccountRecord[];
+  audit: AuditEntryRecord[];
+};
+
+export type DataExportResult = { fileName: string; json: string };

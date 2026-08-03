@@ -1,25 +1,27 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Loader2, LogOut } from "lucide-react";
 import { useEffect, useState } from "react";
-import { toast } from "sonner";
 
-import { CardsSkeleton, ErrorState, SuccessState } from "@/components/data-states";
+import { CardsSkeleton, ErrorState } from "@/components/data-states";
 import { PageShell } from "@/components/page-shell";
-import { ThemeToggle } from "@/components/theme-provider";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { useAuth } from "@/hooks/use-auth";
-import { errorMessage, formatDate } from "@/lib/format";
-import { updateMyProfile } from "@/lib/profile.functions";
-import { profileQuery } from "@/lib/queries";
-import { profileSchema } from "@/lib/schemas";
+import { AccountSection } from "@/components/settings/account-section";
+import { ApiKeysSection } from "@/components/settings/api-keys-section";
+import { AppearanceSection } from "@/components/settings/appearance-section";
+import { AuditSection } from "@/components/settings/audit-section";
+import { ConnectionsSection } from "@/components/settings/connections-section";
+import { DangerSection } from "@/components/settings/danger-section";
+import { NotificationsSection } from "@/components/settings/notifications-section";
+import { PrivacySection } from "@/components/settings/privacy-section";
+import { SecuritySection } from "@/components/settings/security-section";
+import { SessionsSection } from "@/components/settings/sessions-section";
+import { SettingsNav } from "@/components/settings/settings-nav";
+import { useSettings } from "@/hooks/use-settings";
+import { registerSession } from "@/lib/settings.functions";
 import { signOutCleanly } from "@/lib/sign-out";
 
 const TITLE = "Settings — ResumeRank AI";
-const DESCRIPTION = "Manage your profile, appearance and account.";
+const DESCRIPTION =
+  "Manage your account, appearance, notifications, security, privacy, API keys and data.";
 
 export const Route = createFileRoute("/_authenticated/settings")({
   head: () => ({
@@ -35,7 +37,7 @@ export const Route = createFileRoute("/_authenticated/settings")({
   component: SettingsPage,
   pendingComponent: () => (
     <PageShell title="Settings" description={DESCRIPTION}>
-      <CardsSkeleton count={2} />
+      <CardsSkeleton count={3} />
     </PageShell>
   ),
   errorComponent: ({ error }) => (
@@ -48,106 +50,148 @@ export const Route = createFileRoute("/_authenticated/settings")({
 function SettingsPage() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const { user } = useAuth();
-  const profile = useQuery(profileQuery);
+  const settings = useSettings();
+  const [issuedToken, setIssuedToken] = useState<string | null>(null);
 
-  const [fullName, setFullName] = useState("");
-  const [formError, setFormError] = useState<string | null>(null);
+  const overview = settings.overview;
 
+  // Record this browser as a device once the settings page is open.
   useEffect(() => {
-    if (profile.data) setFullName(profile.data.fullName);
-  }, [profile.data]);
-
-  const save = useMutation({
-    mutationFn: async () => {
-      const parsed = profileSchema.safeParse({ fullName });
-      if (!parsed.success) {
-        throw new Error(parsed.error.issues[0]?.message ?? "Check your name and try again.");
-      }
-      return updateMyProfile({ data: parsed.data });
-    },
-    onSuccess: async () => {
-      setFormError(null);
-      await queryClient.invalidateQueries({ queryKey: ["profile"] });
-      toast.success("Profile updated");
-    },
-    onError: (error) => setFormError(errorMessage(error)),
-  });
+    if (!overview.data) return;
+    const { userAgent, platform } = window.navigator;
+    registerSession({
+      data: {
+        sessionToken: `${platform}-${userAgent}`.slice(0, 180),
+        device: /Mobi|Android/i.test(userAgent) ? "Mobile" : "Desktop",
+        browser: browserName(userAgent),
+        platform,
+      },
+    }).catch(() => undefined);
+  }, [overview.data]);
 
   const handleSignOut = async () => {
     await signOutCleanly(queryClient);
     navigate({ to: "/auth", replace: true });
   };
 
+  const handleDelete = (input: Parameters<typeof settings.deleteAccount.mutate>[0]) => {
+    settings.deleteAccount.mutate(input, {
+      onSuccess: async () => {
+        await signOutCleanly(queryClient);
+        navigate({ to: "/", replace: true });
+      },
+    });
+  };
+
+  if (overview.isPending) {
+    return (
+      <PageShell title="Settings" description={DESCRIPTION}>
+        <CardsSkeleton count={3} />
+      </PageShell>
+    );
+  }
+
+  if (overview.isError) {
+    return (
+      <PageShell title="Settings" description={DESCRIPTION}>
+        <ErrorState error={overview.error} onRetry={() => overview.refetch()} />
+      </PageShell>
+    );
+  }
+
+  const data = overview.data;
+  const savingPreferences = settings.preferences.isPending;
+
   return (
     <PageShell title="Settings" description={DESCRIPTION}>
-      {profile.isPending ? (
-        <CardsSkeleton count={2} />
-      ) : profile.isError ? (
-        <ErrorState error={profile.error} onRetry={() => profile.refetch()} />
-      ) : (
-        <div className="grid gap-4 lg:grid-cols-2">
-          <Card>
-            <CardHeader>
-              <CardTitle>Profile</CardTitle>
-              <CardDescription>
-                Member since {formatDate(profile.data.createdAt)}.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="full-name">Full name</Label>
-                <Input
-                  id="full-name"
-                  value={fullName}
-                  onChange={(event) => setFullName(event.target.value)}
-                  placeholder="Your name"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="email">Email</Label>
-                <Input id="email" value={user?.email ?? ""} readOnly disabled />
-                <p className="text-xs text-muted-foreground">
-                  Email changes aren't supported yet.
-                </p>
-              </div>
+      <div className="grid gap-6 lg:grid-cols-[200px_1fr]">
+        <SettingsNav className="lg:sticky lg:top-24 lg:self-start" />
 
-              {formError ? <ErrorState error={formError} title="Couldn't save" /> : null}
-              {save.isSuccess && !formError ? <SuccessState title="Profile saved" /> : null}
+        <div className="space-y-4">
+          <AccountSection profile={data.profile} security={data.security} />
 
-              <Button disabled={save.isPending} onClick={() => save.mutate()}>
-                {save.isPending ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
-                Save changes
-              </Button>
-            </CardContent>
-          </Card>
+          <AppearanceSection
+            preferences={data.preferences}
+            saving={savingPreferences}
+            onSave={(patch) => settings.preferences.mutate(patch)}
+          />
 
-          <div className="space-y-4">
-            <Card>
-              <CardHeader>
-                <CardTitle>Appearance</CardTitle>
-                <CardDescription>Switch between light and dark mode.</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <ThemeToggle />
-              </CardContent>
-            </Card>
+          <NotificationsSection
+            preferences={data.preferences}
+            saving={savingPreferences}
+            onSave={(patch) => settings.preferences.mutate(patch)}
+          />
 
-            <Card>
-              <CardHeader>
-                <CardTitle>Account</CardTitle>
-                <CardDescription>Sign out of this device.</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Button variant="outline" onClick={handleSignOut}>
-                  <LogOut className="size-4" aria-hidden="true" />
-                  Sign out
-                </Button>
-              </CardContent>
-            </Card>
-          </div>
+          <SecuritySection
+            security={data.security}
+            saving={settings.password.isPending}
+            onChangePassword={(input) => settings.password.mutate(input)}
+          />
+
+          <PrivacySection
+            preferences={data.preferences}
+            saving={savingPreferences}
+            onSave={(patch) => settings.preferences.mutate(patch)}
+          />
+
+          <ApiKeysSection
+            keys={data.apiKeys}
+            issuedToken={issuedToken}
+            creating={settings.newApiKey.isPending}
+            busy={settings.revokeKey.isPending || settings.removeKey.isPending}
+            onCreate={(input) =>
+              settings.newApiKey.mutate(input, {
+                onSuccess: (result) => setIssuedToken(result.token),
+              })
+            }
+            onRevoke={(id) => settings.revokeKey.mutate(id)}
+            onDelete={(id) => {
+              setIssuedToken(null);
+              settings.removeKey.mutate(id);
+            }}
+          />
+
+          <SessionsSection
+            sessions={data.sessions}
+            busy={settings.endSession.isPending || settings.endOtherSessions.isPending}
+            onRevoke={(id) => settings.endSession.mutate(id)}
+            onRevokeOthers={() => settings.endOtherSessions.mutate()}
+          />
+
+          <ConnectionsSection
+            accounts={data.connectedAccounts}
+            email={data.security.email}
+            busy={settings.connect.isPending || settings.disconnect.isPending}
+            onConnect={(provider) =>
+              settings.connect.mutate({
+                provider,
+                accountEmail: data.security.email,
+                accountLabel: data.profile.fullName,
+              })
+            }
+            onDisconnect={(provider) => settings.disconnect.mutate(provider)}
+          />
+
+          <AuditSection />
+
+          <DangerSection
+            exporting={settings.exportData.isPending}
+            deleting={settings.deleteAccount.isPending}
+            onExport={() => settings.exportData.mutate()}
+            onSignOut={handleSignOut}
+            onDelete={handleDelete}
+          />
         </div>
-      )}
+      </div>
     </PageShell>
   );
+}
+
+function browserName(userAgent: string): string {
+  if (/Edg\//.test(userAgent)) return "Edge";
+  if (/OPR\//.test(userAgent)) return "Opera";
+  if (/Chrome\//.test(userAgent)) return "Chrome";
+  if (/Safari\//.test(userAgent)) return "Safari";
+  if (/Firefox\//.test(userAgent)) return "Firefox";
+  return "Browser";
 }

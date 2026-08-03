@@ -125,6 +125,120 @@ export type Database = {
           },
         ]
       }
+      api_keys: {
+        Row: {
+          created_at: string
+          expires_at: string | null
+          id: string
+          last_used_at: string | null
+          name: string
+          prefix: string
+          revoked_at: string | null
+          scopes: Json
+          token_hash: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          last_used_at?: string | null
+          name?: string
+          prefix?: string
+          revoked_at?: string | null
+          scopes?: Json
+          token_hash: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          last_used_at?: string | null
+          name?: string
+          prefix?: string
+          revoked_at?: string | null
+          scopes?: Json
+          token_hash?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      audit_log: {
+        Row: {
+          action: string
+          category: string
+          created_at: string
+          description: string
+          id: string
+          ip_address: string
+          metadata: Json
+          user_agent: string
+          user_id: string
+        }
+        Insert: {
+          action: string
+          category?: string
+          created_at?: string
+          description?: string
+          id?: string
+          ip_address?: string
+          metadata?: Json
+          user_agent?: string
+          user_id: string
+        }
+        Update: {
+          action?: string
+          category?: string
+          created_at?: string
+          description?: string
+          id?: string
+          ip_address?: string
+          metadata?: Json
+          user_agent?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      connected_accounts: {
+        Row: {
+          account_email: string
+          account_label: string
+          connected_at: string
+          created_at: string
+          id: string
+          provider: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          account_email?: string
+          account_label?: string
+          connected_at?: string
+          created_at?: string
+          id?: string
+          provider: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          account_email?: string
+          account_label?: string
+          connected_at?: string
+          created_at?: string
+          id?: string
+          provider?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       credit_ledger: {
         Row: {
           amount: number
@@ -647,6 +761,69 @@ export type Database = {
         }
         Relationships: []
       }
+      user_preferences: {
+        Row: {
+          created_at: string
+          high_contrast: boolean
+          language: string
+          larger_text: boolean
+          notify_analysis_complete: boolean
+          notify_billing_alerts: boolean
+          notify_product_emails: boolean
+          notify_security_alerts: boolean
+          notify_weekly_summary: boolean
+          privacy_ai_training: boolean
+          privacy_profile_discoverable: boolean
+          privacy_retention_days: number
+          privacy_usage_analytics: boolean
+          reduce_motion: boolean
+          theme: string
+          timezone: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          high_contrast?: boolean
+          language?: string
+          larger_text?: boolean
+          notify_analysis_complete?: boolean
+          notify_billing_alerts?: boolean
+          notify_product_emails?: boolean
+          notify_security_alerts?: boolean
+          notify_weekly_summary?: boolean
+          privacy_ai_training?: boolean
+          privacy_profile_discoverable?: boolean
+          privacy_retention_days?: number
+          privacy_usage_analytics?: boolean
+          reduce_motion?: boolean
+          theme?: string
+          timezone?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          high_contrast?: boolean
+          language?: string
+          larger_text?: boolean
+          notify_analysis_complete?: boolean
+          notify_billing_alerts?: boolean
+          notify_product_emails?: boolean
+          notify_security_alerts?: boolean
+          notify_weekly_summary?: boolean
+          privacy_ai_training?: boolean
+          privacy_profile_discoverable?: boolean
+          privacy_retention_days?: number
+          privacy_usage_analytics?: boolean
+          reduce_motion?: boolean
+          theme?: string
+          timezone?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -664,6 +841,54 @@ export type Database = {
           created_at?: string
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_sessions: {
+        Row: {
+          browser: string
+          created_at: string
+          device: string
+          id: string
+          ip_address: string
+          is_current: boolean
+          last_seen_at: string
+          location: string
+          platform: string
+          revoked_at: string | null
+          session_token: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          browser?: string
+          created_at?: string
+          device?: string
+          id?: string
+          ip_address?: string
+          is_current?: boolean
+          last_seen_at?: string
+          location?: string
+          platform?: string
+          revoked_at?: string | null
+          session_token: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          browser?: string
+          created_at?: string
+          device?: string
+          id?: string
+          ip_address?: string
+          is_current?: boolean
+          last_seen_at?: string
+          location?: string
+          platform?: string
+          revoked_at?: string | null
+          session_token?: string
+          updated_at?: string
           user_id?: string
         }
         Relationships: []
