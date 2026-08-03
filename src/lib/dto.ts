@@ -126,6 +126,17 @@ export type AnalysisRecord = {
 };
 
 
+/** Everything the report route renders, resolved in a single round trip. */
+export type AnalysisDetail = {
+  analysis: AnalysisRecord;
+  /** Previous run against the same job/resume, if any. */
+  previous: AnalysisRecord | null;
+  /** Chronological runs against the same job/resume (oldest first). */
+  timeline: AnalysisRecord[];
+  resume: ResumePreview | null;
+  job: JobRecord | null;
+};
+
 export type ProfileRecord = {
   id: string;
   fullName: string;

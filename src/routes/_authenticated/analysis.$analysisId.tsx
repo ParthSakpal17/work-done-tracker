@@ -1,108 +1,112 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, Download, Loader2 } from "lucide-react";
-import { toast } from "sonner";
+import { ArrowLeft } from "lucide-react";
 
-import { AnalysisReportView } from "@/components/analysis/analysis-report-view";
-import { CardsSkeleton, ErrorState } from "@/components/data-states";
+import { AnalysisReport } from "@/components/analysis/report/analysis-report";
+import { ReportToolbar } from "@/components/analysis/report/report-toolbar";
+import { CardsSkeleton, EmptyState, ErrorState, ListSkeleton } from "@/components/data-states";
 import { PageShell } from "@/components/page-shell";
 import { Button } from "@/components/ui/button";
-import { getAnalysisReport } from "@/lib/analyses.functions";
-import { downloadBase64, errorMessage, formatDateTime } from "@/lib/format";
-import { analysisQuery } from "@/lib/queries";
+import { formatDateTime } from "@/lib/format";
+import { analysisDetailQuery } from "@/lib/queries";
 
 const DESCRIPTION = "Full ATS breakdown: matched keywords, gaps and prioritised resume fixes.";
+const TITLE = "Analysis report — ResumeRank AI";
 
 export const Route = createFileRoute("/_authenticated/analysis/$analysisId")({
   head: () => ({
     meta: [
-      { title: "Analysis report — ResumeRank AI" },
+      { title: TITLE },
       { name: "description", content: DESCRIPTION },
-      { property: "og:title", content: "Analysis report — ResumeRank AI" },
+      { property: "og:title", content: TITLE },
       { property: "og:description", content: DESCRIPTION },
       { property: "og:type", content: "article" },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "robots", content: "noindex" },
     ],
   }),
   component: AnalysisPage,
-  pendingComponent: () => (
-    <PageShell title="Analysis report" description={DESCRIPTION}>
-      <CardsSkeleton count={4} />
-    </PageShell>
-  ),
+  pendingComponent: () => <ReportSkeleton />,
   errorComponent: ({ error }) => (
     <PageShell title="Analysis report" description={DESCRIPTION}>
       <ErrorState error={error} />
+      <BackToHistory />
     </PageShell>
   ),
 });
 
+function BackToHistory() {
+  return (
+    <Button asChild variant="outline" className="mt-4">
+      <Link to="/history">
+        <ArrowLeft className="size-4" aria-hidden="true" />
+        Back to history
+      </Link>
+    </Button>
+  );
+}
+
+function ReportSkeleton() {
+  return (
+    <PageShell title="Analysis report" description={DESCRIPTION}>
+      <div className="space-y-4">
+        <CardsSkeleton count={4} />
+        <ListSkeleton rows={4} />
+      </div>
+    </PageShell>
+  );
+}
+
 function AnalysisPage() {
   const { analysisId } = Route.useParams();
-  const analysis = useQuery(analysisQuery(analysisId));
+  const detail = useQuery(analysisDetailQuery(analysisId));
 
-  const report = useMutation({
-    mutationFn: () => getAnalysisReport({ data: { id: analysisId } }),
-    onSuccess: (file) => {
-      downloadBase64(file.base64, file.fileName);
-      toast.success("Report downloaded");
-    },
-    onError: (error) =>
-      toast.error("Couldn't build the report", { description: errorMessage(error) }),
-  });
+  if (detail.isPending) return <ReportSkeleton />;
 
-  if (analysis.isPending) {
-    return (
-      <PageShell title="Analysis report" description={DESCRIPTION}>
-        <CardsSkeleton count={4} />
-      </PageShell>
-    );
-  }
-
-  if (analysis.isError) {
+  if (detail.isError) {
     return (
       <PageShell title="Analysis report" description={DESCRIPTION}>
         <ErrorState
           title="We couldn't load this report"
-          error={analysis.error}
-          onRetry={() => analysis.refetch()}
+          error={detail.error}
+          onRetry={() => detail.refetch()}
         />
-        <Button asChild variant="outline" className="mt-4">
-          <Link to="/history">
-            <ArrowLeft className="size-4" aria-hidden="true" />
-            Back to history
-          </Link>
-        </Button>
+        <BackToHistory />
       </PageShell>
     );
   }
 
-  const data = analysis.data;
+  const data = detail.data;
+
+  if (!data?.analysis) {
+    return (
+      <PageShell title="Analysis report" description={DESCRIPTION}>
+        <EmptyState
+          title="This report is no longer available"
+          description="It may have been deleted from your history."
+        />
+        <BackToHistory />
+      </PageShell>
+    );
+  }
 
   return (
     <PageShell
-      title={data.jobTitle}
-      description={`${data.resumeName} · ${formatDateTime(data.createdAt)}`}
+      title={data.analysis.jobTitle || "Analysis report"}
+      description={`${data.analysis.resumeName} · ${formatDateTime(data.analysis.createdAt)}`}
       actions={
         <>
-          <Button variant="outline" asChild>
+          <Button variant="outline" asChild className="print:hidden">
             <Link to="/history">
               <ArrowLeft className="size-4" aria-hidden="true" />
               History
             </Link>
           </Button>
-          <Button onClick={() => report.mutate()} disabled={report.isPending}>
-            {report.isPending ? (
-              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-            ) : (
-              <Download className="size-4" aria-hidden="true" />
-            )}
-            {report.isPending ? "Preparing…" : "Download PDF"}
-          </Button>
+          <ReportToolbar detail={data} />
         </>
       }
     >
-      <AnalysisReportView analysis={data} />
+      <AnalysisReport detail={data} />
     </PageShell>
   );
 }

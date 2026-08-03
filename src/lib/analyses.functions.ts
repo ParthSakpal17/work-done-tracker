@@ -2,7 +2,13 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import type { AnalysisRecord, MutationResult, PlanState, ReportFileResult } from "@/lib/dto";
+import type {
+  AnalysisDetail,
+  AnalysisRecord,
+  MutationResult,
+  PlanState,
+  ReportFileResult,
+} from "@/lib/dto";
 import { runAnalysisSchema, uuidSchema } from "@/lib/schemas";
 
 const idSchema = z.object({ id: uuidSchema });
@@ -27,6 +33,14 @@ export const getAnalysis = createServerFn({ method: "GET" })
   .handler(async ({ data, context }): Promise<AnalysisRecord> => {
     const { analysisService } = await import("@/lib/services/analysis.service.server");
     return analysisService.get(context.supabase, context.userId, data.id);
+  });
+
+export const getAnalysisDetail = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => idSchema.parse(input))
+  .handler(async ({ data, context }): Promise<AnalysisDetail> => {
+    const { analysisService } = await import("@/lib/services/analysis.service.server");
+    return analysisService.getDetail(context.supabase, context.userId, data.id);
   });
 
 /** Returns the PDF report as base64 so the browser can save it as a file. */
