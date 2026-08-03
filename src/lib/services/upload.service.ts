@@ -35,7 +35,7 @@ export const uploadService = {
 
     const { error } = await supabase.storage
       .from(appConfig.resumeBucket)
-      .upload(storagePath, file, { contentType: file.type || undefined, upsert: false });
+      .upload(storagePath, file, { ...(file.type ? { contentType: file.type } : {}), upsert: false });
 
     if (error) throw new Error(error.message);
 
