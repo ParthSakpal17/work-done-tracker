@@ -22,7 +22,7 @@ import { useResumeUpload } from "@/hooks/use-resume-upload";
 import { runAnalysis } from "@/lib/analyses.functions";
 import { formatBytes, errorMessage } from "@/lib/format";
 import { createJobDescription } from "@/lib/jobs.functions";
-import { jobsQuery, planUsageQuery, resumesQuery } from "@/lib/queries";
+import { jobsQuery, planUsageQuery, resumeOptionsQuery } from "@/lib/queries";
 import { jobDescriptionSchema } from "@/lib/schemas";
 import { ACCEPTED_RESUME_EXTENSIONS } from "@/lib/services/upload.service";
 
@@ -58,7 +58,7 @@ function AnalyzePage() {
   const queryClient = useQueryClient();
   const fileInput = useRef<HTMLInputElement>(null);
 
-  const resumes = useQuery(resumesQuery);
+  const resumes = useQuery(resumeOptionsQuery);
   const jobs = useQuery(jobsQuery);
   const plan = useQuery(planUsageQuery);
 
@@ -128,7 +128,7 @@ function AnalyzePage() {
               <CardsSkeleton count={2} />
             ) : resumes.isError ? (
               <ErrorState error={resumes.error} onRetry={() => resumes.refetch()} />
-            ) : resumes.data.length === 0 ? (
+            ) : resumes.data.items.length === 0 ? (
               <EmptyState
                 icon={<Upload className="size-5" aria-hidden="true" />}
                 title="No resumes yet"
@@ -142,7 +142,7 @@ function AnalyzePage() {
                     <SelectValue placeholder="Select a resume" />
                   </SelectTrigger>
                   <SelectContent>
-                    {resumes.data.map((resume) => (
+                    {resumes.data.items.map((resume) => (
                       <SelectItem key={resume.id} value={resume.id}>
                         {resume.fileName} · {formatBytes(resume.fileSize)}
                       </SelectItem>
