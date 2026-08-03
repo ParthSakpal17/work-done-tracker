@@ -1,5 +1,5 @@
 import { getServerConfig } from "@/config/server.config";
-import type { AnalysisRecord, ReportFileResult } from "@/lib/dto";
+import type { AnalysisDetail, AnalysisRecord, ReportFileResult } from "@/lib/dto";
 import { analysisRepository } from "@/lib/repositories/analysis.repository.server";
 import type { Db } from "@/lib/repositories/base.server";
 import { htmlToPlainText } from "@/lib/jobs/rich-text";
@@ -16,6 +16,29 @@ export const analysisService = {
     const record = await analysisRepository.findById(db, userId, id);
     if (!record) throw new Error("Analysis not found");
     return record;
+  },
+
+  /** Report payload: the analysis plus its documents, timeline and prior run. */
+  async getDetail(db: Db, userId: string, id: string): Promise<AnalysisDetail> {
+    const analysis = await this.get(db, userId, id);
+
+    const [timeline, resume, job] = await Promise.all([
+      analysisRepository.listRelated(db, userId, {
+        resumeId: analysis.resumeId,
+        jobDescriptionId: analysis.jobDescriptionId,
+      }),
+      analysis.resumeId
+        ? resumeService.preview(db, userId, analysis.resumeId).catch(() => null)
+        : Promise.resolve(null),
+      analysis.jobDescriptionId
+        ? jobRepository.findById(db, userId, analysis.jobDescriptionId).catch(() => null)
+        : Promise.resolve(null),
+    ]);
+
+    const index = timeline.findIndex((entry) => entry.id === analysis.id);
+    const previous = index > 0 ? (timeline[index - 1] ?? null) : null;
+
+    return { analysis, previous, timeline, resume, job };
   },
 
   remove(db: Db, userId: string, id: string): Promise<void> {

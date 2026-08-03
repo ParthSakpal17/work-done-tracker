@@ -85,6 +85,26 @@ export const analysisRepository = {
     return data ? mapAnalysisRow(data as Row) : null;
   },
 
+  /**
+   * Every analysis that targets the same job (or, failing that, the same resume)
+   * so the report can render a timeline and compare against the previous run.
+   */
+  async listRelated(
+    db: Db,
+    userId: string,
+    filter: { resumeId: string | null; jobDescriptionId: string | null },
+    limit = 30,
+  ): Promise<AnalysisRecord[]> {
+    let query = db.from("analyses").select("*").eq("user_id", userId);
+    if (filter.jobDescriptionId) query = query.eq("job_description_id", filter.jobDescriptionId);
+    else if (filter.resumeId) query = query.eq("resume_id", filter.resumeId);
+    else return [];
+
+    const { data, error } = await query.order("created_at", { ascending: true }).limit(limit);
+    if (error) throw new Error(error.message);
+    return (data ?? []).map((row) => mapAnalysisRow(row as Row));
+  },
+
   async create(
     db: Db,
     userId: string,

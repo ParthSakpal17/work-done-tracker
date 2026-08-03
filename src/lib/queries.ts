@@ -1,7 +1,12 @@
 import { queryOptions } from "@tanstack/react-query";
 
 import { getAdminOverview, listAdminUsers } from "@/lib/admin.functions";
-import { getAnalysis, getPlanUsage, listAnalyses } from "@/lib/analyses.functions";
+import {
+  getAnalysis,
+  getAnalysisDetail,
+  getPlanUsage,
+  listAnalyses,
+} from "@/lib/analyses.functions";
 import { getJobDescription, listJobDescriptions, listJobVersions } from "@/lib/jobs.functions";
 import { getMyProfile } from "@/lib/profile.functions";
 import { getResumePreviewData, listResumes } from "@/lib/resumes.functions";
@@ -78,6 +83,12 @@ export const analysisQuery = (id: string) =>
   queryOptions({
     queryKey: ["analyses", id],
     queryFn: () => getAnalysis({ data: { id } }),
+  });
+
+export const analysisDetailQuery = (id: string) =>
+  queryOptions({
+    queryKey: ["analyses", id, "detail"],
+    queryFn: () => getAnalysisDetail({ data: { id } }),
   });
 
 export const adminOverviewQuery = queryOptions({
