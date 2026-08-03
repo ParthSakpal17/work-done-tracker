@@ -1,6 +1,6 @@
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 
-import type { AnalysisRecord } from "@/lib/analyses.functions";
+import type { AnalysisRecord } from "@/lib/dto";
 
 const INK = rgb(0.11, 0.14, 0.17);
 const MUTED = rgb(0.42, 0.46, 0.5);
