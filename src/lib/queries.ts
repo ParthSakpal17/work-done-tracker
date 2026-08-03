@@ -1,4 +1,4 @@
-import { queryOptions } from "@tanstack/react-query";
+import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 
 import { getAdminOverview, listAdminUsers } from "@/lib/admin.functions";
 import {
@@ -6,13 +6,16 @@ import {
   getAnalysisDetail,
   getPlanUsage,
   listAnalyses,
+  listAnalysisPage,
 } from "@/lib/analyses.functions";
 import { getJobDescription, listJobDescriptions, listJobVersions } from "@/lib/jobs.functions";
 import { getMyProfile } from "@/lib/profile.functions";
 import { getResumePreviewData, listResumes } from "@/lib/resumes.functions";
 import {
+  analysisListQuerySchema,
   jobListQuerySchema,
   resumeListQuerySchema,
+  type AnalysisListQuery,
   type JobListQuery,
   type ResumeListQuery,
 } from "@/lib/schemas";
@@ -74,8 +77,30 @@ export const jobVersionsQuery = (id: string) =>
   });
 
 
+export const ANALYSES_KEY = "analyses";
+
+/** Paginated / filtered history page. */
+export const analysesPageQuery = (query: Partial<AnalysisListQuery> = {}) => {
+  const parsed = analysisListQuerySchema.parse(query);
+  return queryOptions({
+    queryKey: [ANALYSES_KEY, "list", parsed],
+    queryFn: () => listAnalysisPage({ data: parsed }),
+  });
+};
+
+/** Same filters, consumed page-by-page for infinite scrolling. */
+export const analysesInfiniteQuery = (query: Partial<AnalysisListQuery> = {}) => {
+  const parsed = analysisListQuerySchema.parse({ ...query, page: 1 });
+  return infiniteQueryOptions({
+    queryKey: [ANALYSES_KEY, "infinite", parsed],
+    queryFn: ({ pageParam }) => listAnalysisPage({ data: { ...parsed, page: pageParam } }),
+    initialPageParam: 1,
+    getNextPageParam: (last) => (last.page < last.pageCount ? last.page + 1 : undefined),
+  });
+};
+
 export const analysesQuery = queryOptions({
-  queryKey: ["analyses"],
+  queryKey: [ANALYSES_KEY, "all"],
   queryFn: () => listAnalyses(),
 });
 
