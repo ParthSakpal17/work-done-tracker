@@ -89,33 +89,131 @@ export type Database = {
           },
         ]
       }
+      job_description_versions: {
+        Row: {
+          change_note: string
+          created_at: string
+          id: string
+          job_description_id: string
+          snapshot: Json
+          user_id: string
+          version: number
+        }
+        Insert: {
+          change_note?: string
+          created_at?: string
+          id?: string
+          job_description_id: string
+          snapshot?: Json
+          user_id: string
+          version: number
+        }
+        Update: {
+          change_note?: string
+          created_at?: string
+          id?: string
+          job_description_id?: string
+          snapshot?: Json
+          user_id?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_description_versions_job_description_id_fkey"
+            columns: ["job_description_id"]
+            isOneToOne: false
+            referencedRelation: "job_descriptions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       job_descriptions: {
         Row: {
+          ai_summary: string
           company: string | null
           created_at: string
           description: string
+          education: string | null
+          employment_type: string
+          experience_level: string
+          external_id: string | null
           id: string
+          is_archived: boolean
+          is_favorite: boolean
+          keywords: Json
+          location: string | null
+          min_experience_years: number | null
+          preferred_skills: Json
+          required_skills: Json
+          responsibilities: Json
+          salary_currency: string
+          salary_max: number | null
+          salary_min: number | null
+          salary_period: string
+          source: string
+          source_url: string | null
           title: string
           updated_at: string
           user_id: string
+          version: number
         }
         Insert: {
+          ai_summary?: string
           company?: string | null
           created_at?: string
           description: string
+          education?: string | null
+          employment_type?: string
+          experience_level?: string
+          external_id?: string | null
           id?: string
+          is_archived?: boolean
+          is_favorite?: boolean
+          keywords?: Json
+          location?: string | null
+          min_experience_years?: number | null
+          preferred_skills?: Json
+          required_skills?: Json
+          responsibilities?: Json
+          salary_currency?: string
+          salary_max?: number | null
+          salary_min?: number | null
+          salary_period?: string
+          source?: string
+          source_url?: string | null
           title: string
           updated_at?: string
           user_id: string
+          version?: number
         }
         Update: {
+          ai_summary?: string
           company?: string | null
           created_at?: string
           description?: string
+          education?: string | null
+          employment_type?: string
+          experience_level?: string
+          external_id?: string | null
           id?: string
+          is_archived?: boolean
+          is_favorite?: boolean
+          keywords?: Json
+          location?: string | null
+          min_experience_years?: number | null
+          preferred_skills?: Json
+          required_skills?: Json
+          responsibilities?: Json
+          salary_currency?: string
+          salary_max?: number | null
+          salary_min?: number | null
+          salary_period?: string
+          source?: string
+          source_url?: string | null
           title?: string
           updated_at?: string
           user_id?: string
+          version?: number
         }
         Relationships: []
       }
