@@ -22,7 +22,7 @@ import { useUploadResume } from "@/hooks/use-resumes";
 import { runAnalysis } from "@/lib/analyses.functions";
 import { formatBytes, errorMessage } from "@/lib/format";
 import { createJobDescription } from "@/lib/jobs.functions";
-import { jobsQuery, planUsageQuery, resumeOptionsQuery } from "@/lib/queries";
+import { jobOptionsQuery, planUsageQuery, resumeOptionsQuery } from "@/lib/queries";
 import { jobDescriptionSchema } from "@/lib/schemas";
 import { ACCEPTED_RESUME_EXTENSIONS } from "@/lib/services/upload.service";
 
@@ -59,7 +59,7 @@ function AnalyzePage() {
   const fileInput = useRef<HTMLInputElement>(null);
 
   const resumes = useQuery(resumeOptionsQuery);
-  const jobs = useQuery(jobsQuery);
+  const jobs = useQuery(jobOptionsQuery);
   const plan = useQuery(planUsageQuery);
 
   const [resumeId, setResumeId] = useState("");
@@ -218,7 +218,7 @@ function AnalyzePage() {
                 <CardsSkeleton count={2} />
               ) : jobs.isError ? (
                 <ErrorState error={jobs.error} onRetry={() => jobs.refetch()} />
-              ) : jobs.data.length === 0 ? (
+              ) : jobs.data.items.length === 0 ? (
                 <EmptyState
                   title="No saved job descriptions"
                   description="Paste one now and we'll save it for reuse."
@@ -231,7 +231,7 @@ function AnalyzePage() {
                       <SelectValue placeholder="Select a job description" />
                     </SelectTrigger>
                     <SelectContent>
-                      {jobs.data.map((job) => (
+                      {jobs.data.items.map((job) => (
                         <SelectItem key={job.id} value={job.id}>
                           {job.title}
                           {job.company ? ` · ${job.company}` : ""}

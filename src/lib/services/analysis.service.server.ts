@@ -2,6 +2,7 @@ import { getAiConfig, getServerConfig } from "@/config/server.config";
 import type { AnalysisRecord, ReportFileResult } from "@/lib/dto";
 import { analysisRepository } from "@/lib/repositories/analysis.repository.server";
 import type { Db } from "@/lib/repositories/base.server";
+import { htmlToPlainText } from "@/lib/jobs/rich-text";
 import { jobRepository } from "@/lib/repositories/job.repository.server";
 import { resumeService } from "@/lib/services/resume.service.server";
 import { usageService } from "@/lib/services/usage.service.server";
@@ -47,7 +48,7 @@ export const analysisService = {
       apiKey,
       resumeText: resume.text,
       jobTitle: job.title,
-      jobDescription: job.description,
+      jobDescription: htmlToPlainText(job.description),
       ...(configuredModel ? { model: configuredModel } : {}),
     });
 
