@@ -75,6 +75,8 @@ function AuthPage() {
 
   const handleGoogle = async () => {
     setPending("google");
+    // Persist the destination BEFORE the provider redirect unloads this page.
+    window.sessionStorage.setItem("resumerank-post-auth", destination);
     try {
       const result = await lovable.auth.signInWithOAuth("google", {
         redirect_uri: `${window.location.origin}/auth-callback`,
@@ -85,13 +87,13 @@ function AuthPage() {
         return;
       }
       if (result.redirected) return;
-      window.sessionStorage.setItem("resumerank-post-auth", destination);
       navigate({ to: destination, replace: true });
     } catch (error) {
       toast.error(errorMessage(error, "Google sign-in failed"));
       setPending(null);
     }
   };
+
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
