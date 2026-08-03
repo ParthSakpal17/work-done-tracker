@@ -11,6 +11,10 @@ export const ACCEPTED_RESUME_EXTENSIONS = ".pdf,.docx";
 
 /** Client-side upload service: validates then streams the file to private storage. */
 export const uploadService = {
+  maxBytes(): number {
+    return MAX_RESUME_BYTES;
+  },
+
   resolveType(file: File): ResumeFileType {
     const byMime = (ALLOWED_RESUME_TYPES as Record<string, ResumeFileType>)[file.type];
     if (byMime) return byMime;
