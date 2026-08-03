@@ -12,11 +12,14 @@ import { getBillingOverview } from "@/lib/billing.functions";
 import { getJobDescription, listJobDescriptions, listJobVersions } from "@/lib/jobs.functions";
 import { getMyProfile } from "@/lib/profile.functions";
 import { getResumePreviewData, listResumes } from "@/lib/resumes.functions";
+import { getSettingsOverview, listAuditLog } from "@/lib/settings.functions";
 import {
   analysisListQuerySchema,
+  auditLogQuerySchema,
   jobListQuerySchema,
   resumeListQuerySchema,
   type AnalysisListQuery,
+  type AuditLogQuery,
   type JobListQuery,
   type ResumeListQuery,
 } from "@/lib/schemas";
@@ -135,3 +138,18 @@ export const billingOverviewQuery = queryOptions({
   queryKey: [BILLING_KEY, "overview"],
   queryFn: () => getBillingOverview(),
 });
+
+export const SETTINGS_KEY = "settings";
+
+export const settingsOverviewQuery = queryOptions({
+  queryKey: [SETTINGS_KEY, "overview"],
+  queryFn: () => getSettingsOverview(),
+});
+
+export const auditLogQuery = (query: Partial<AuditLogQuery> = {}) => {
+  const parsed = auditLogQuerySchema.parse(query);
+  return queryOptions({
+    queryKey: [SETTINGS_KEY, "audit", parsed],
+    queryFn: () => listAuditLog({ data: parsed }),
+  });
+};
