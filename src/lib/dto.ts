@@ -8,6 +8,8 @@ import type {
   JobSource,
   SalaryPeriod,
   Suggestion,
+  WeakSection,
+
 } from "@/lib/schemas";
 
 export type ResumeRecord = {
