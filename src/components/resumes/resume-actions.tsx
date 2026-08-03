@@ -93,7 +93,7 @@ export function ResumeActions({
             Download
           </DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem variant="destructive" onClick={() => handlers.onDelete(resume)}>
+          <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => handlers.onDelete(resume)}>
             <Trash2 className="size-4" aria-hidden="true" />
             Delete
           </DropdownMenuItem>
