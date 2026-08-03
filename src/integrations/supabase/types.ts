@@ -125,6 +125,105 @@ export type Database = {
           },
         ]
       }
+      credit_ledger: {
+        Row: {
+          amount: number
+          created_at: string
+          expires_at: string | null
+          id: string
+          kind: string
+          reason: string
+          reference_id: string | null
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          kind?: string
+          reason?: string
+          reference_id?: string | null
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          kind?: string
+          reason?: string
+          reference_id?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      invoices: {
+        Row: {
+          amount: number
+          created_at: string
+          currency: string
+          description: string
+          hosted_url: string | null
+          id: string
+          issued_at: string
+          number: string
+          paid_at: string | null
+          pdf_url: string | null
+          period_end: string | null
+          period_start: string | null
+          plan: string
+          provider: string
+          provider_invoice_id: string | null
+          status: string
+          tax: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          amount?: number
+          created_at?: string
+          currency?: string
+          description?: string
+          hosted_url?: string | null
+          id?: string
+          issued_at?: string
+          number?: string
+          paid_at?: string | null
+          pdf_url?: string | null
+          period_end?: string | null
+          period_start?: string | null
+          plan?: string
+          provider?: string
+          provider_invoice_id?: string | null
+          status?: string
+          tax?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          currency?: string
+          description?: string
+          hosted_url?: string | null
+          id?: string
+          issued_at?: string
+          number?: string
+          paid_at?: string | null
+          pdf_url?: string | null
+          period_end?: string | null
+          period_start?: string | null
+          plan?: string
+          provider?: string
+          provider_invoice_id?: string | null
+          status?: string
+          tax?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       job_description_versions: {
         Row: {
           change_note: string
@@ -253,6 +352,62 @@ export type Database = {
         }
         Relationships: []
       }
+      payments: {
+        Row: {
+          amount: number
+          created_at: string
+          currency: string
+          description: string
+          failure_reason: string | null
+          id: string
+          invoice_id: string | null
+          method: string
+          processed_at: string
+          provider: string
+          provider_payment_id: string | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          amount?: number
+          created_at?: string
+          currency?: string
+          description?: string
+          failure_reason?: string | null
+          id?: string
+          invoice_id?: string | null
+          method?: string
+          processed_at?: string
+          provider?: string
+          provider_payment_id?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          currency?: string
+          description?: string
+          failure_reason?: string | null
+          id?: string
+          invoice_id?: string | null
+          method?: string
+          processed_at?: string
+          provider?: string
+          provider_payment_id?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payments_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -360,37 +515,106 @@ export type Database = {
         }
         Relationships: []
       }
-      subscriptions: {
+      subscription_events: {
         Row: {
           created_at: string
-          current_period_end: string | null
+          effective_at: string
+          from_plan: string
           id: string
-          plan: string
-          status: string
-          stripe_customer_id: string | null
-          stripe_subscription_id: string | null
-          updated_at: string
+          note: string
+          provider: string
+          to_plan: string
+          type: string
           user_id: string
         }
         Insert: {
           created_at?: string
-          current_period_end?: string | null
+          effective_at?: string
+          from_plan?: string
           id?: string
-          plan?: string
-          status?: string
-          stripe_customer_id?: string | null
-          stripe_subscription_id?: string | null
-          updated_at?: string
+          note?: string
+          provider?: string
+          to_plan?: string
+          type: string
           user_id: string
         }
         Update: {
           created_at?: string
-          current_period_end?: string | null
+          effective_at?: string
+          from_plan?: string
           id?: string
+          note?: string
+          provider?: string
+          to_plan?: string
+          type?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      subscriptions: {
+        Row: {
+          amount: number
+          cancel_at_period_end: boolean
+          canceled_at: string | null
+          created_at: string
+          currency: string
+          current_period_end: string | null
+          current_period_start: string | null
+          id: string
+          interval: string
+          pending_plan: string | null
+          plan: string
+          provider: string
+          provider_customer_id: string | null
+          provider_subscription_id: string | null
+          status: string
+          stripe_customer_id: string | null
+          stripe_subscription_id: string | null
+          trial_end: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          amount?: number
+          cancel_at_period_end?: boolean
+          canceled_at?: string | null
+          created_at?: string
+          currency?: string
+          current_period_end?: string | null
+          current_period_start?: string | null
+          id?: string
+          interval?: string
+          pending_plan?: string | null
           plan?: string
+          provider?: string
+          provider_customer_id?: string | null
+          provider_subscription_id?: string | null
           status?: string
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
+          trial_end?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          cancel_at_period_end?: boolean
+          canceled_at?: string | null
+          created_at?: string
+          currency?: string
+          current_period_end?: string | null
+          current_period_start?: string | null
+          id?: string
+          interval?: string
+          pending_plan?: string | null
+          plan?: string
+          provider?: string
+          provider_customer_id?: string | null
+          provider_subscription_id?: string | null
+          status?: string
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          trial_end?: string | null
           updated_at?: string
           user_id?: string
         }
