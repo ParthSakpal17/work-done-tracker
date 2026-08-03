@@ -1,6 +1,8 @@
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 
+import { scoreDimensions } from "@/lib/analysis/scorecard";
 import type { AnalysisRecord } from "@/lib/dto";
+
 
 const INK = rgb(0.11, 0.14, 0.17);
 const MUTED = rgb(0.42, 0.46, 0.5);
