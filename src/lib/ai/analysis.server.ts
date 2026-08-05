@@ -2,9 +2,11 @@ import {
   AiProviderError,
   aiFailureMessage,
   isRetryable,
+  type AiFailureKind,
   type AiProviderId,
 } from "@/lib/ai/provider";
 import { resolveAiProvider } from "@/lib/ai/registry.server";
+import { buildHeuristicAnalysis } from "@/lib/analysis/fallback";
 import {
   blendScore,
   computeAtsScore,
@@ -12,6 +14,21 @@ import {
   type ResumeMetrics,
 } from "@/lib/analysis/metrics";
 import { analysisResultSchema, type AnalysisResult, type Suggestion } from "@/lib/schemas";
+
+/** Retry budget for one analysis run, with backoff between attempts. */
+const MAX_ATTEMPTS = 3;
+const BACKOFF_MS = [400, 1200];
+/** Model label recorded when the deterministic fallback produced the report. */
+const HEURISTIC_MODEL = "heuristic-fallback";
+
+const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** Transient failures worth another attempt — rate limits included. */
+function canRetry(kind: AiFailureKind): boolean {
+  return isRetryable(kind) || kind === "rate_limited";
+}
+
+
 
 const SYSTEM_PROMPT = `You are an experienced technical recruiter and ATS (applicant tracking system) specialist.
 You compare a candidate resume against a specific job description and produce a rigorous, honest evaluation.
