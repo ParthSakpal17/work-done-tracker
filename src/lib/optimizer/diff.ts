@@ -76,25 +76,48 @@ export function diffLines(before: string, after: string): DiffRow[] {
     j += 1;
   }
 
-  // Pair adjacent remove/add runs that are clearly the same line, rewritten.
+  // Zip each removed run against the added run that follows it, so a rewritten
+  // line reads as one "changed" row instead of a remove plus an unrelated add.
   const merged: DiffRow[] = [];
-  for (let index = 0; index < raw.length; index += 1) {
-    const current = raw[index]!;
-    const next = raw[index + 1];
-    if (
-      current.kind === "removed" &&
-      next?.kind === "added" &&
-      similarity(current.left ?? "", next.right ?? "") >= 0.4
-    ) {
-      merged.push({ kind: "changed", left: current.left, right: next.right });
+  let index = 0;
+  while (index < raw.length) {
+    if (raw[index]!.kind !== "removed") {
+      merged.push(raw[index]!);
       index += 1;
       continue;
     }
-    merged.push(current);
+
+    const removed: DiffRow[] = [];
+    while (index < raw.length && raw[index]!.kind === "removed") {
+      removed.push(raw[index]!);
+      index += 1;
+    }
+    const added: DiffRow[] = [];
+    while (index < raw.length && raw[index]!.kind === "added") {
+      added.push(raw[index]!);
+      index += 1;
+    }
+
+    const paired = Math.min(removed.length, added.length);
+    for (let offset = 0; offset < paired; offset += 1) {
+      const left = removed[offset]!.left;
+      const right = added[offset]!.right;
+      const bothBlank = !left?.trim() && !right?.trim();
+      merged.push(
+        bothBlank || similarity(left ?? "", right ?? "") >= 0.25
+          ? { kind: "changed", left, right }
+          : { kind: "removed", left, right: null },
+      );
+      if (!bothBlank && similarity(left ?? "", right ?? "") < 0.25) {
+        merged.push({ kind: "added", left: null, right });
+      }
+    }
+    merged.push(...removed.slice(paired), ...added.slice(paired));
   }
 
   return merged;
 }
+
 
 export function summarizeDiff(rows: DiffRow[]): DiffSummary {
   return rows.reduce<DiffSummary>(
