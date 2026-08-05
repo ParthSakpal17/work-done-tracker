@@ -2,9 +2,11 @@ import {
   AiProviderError,
   aiFailureMessage,
   isRetryable,
+  type AiFailureKind,
   type AiProviderId,
 } from "@/lib/ai/provider";
 import { resolveAiProvider } from "@/lib/ai/registry.server";
+import { buildHeuristicAnalysis } from "@/lib/analysis/fallback";
 import {
   blendScore,
   computeAtsScore,
@@ -12,6 +14,21 @@ import {
   type ResumeMetrics,
 } from "@/lib/analysis/metrics";
 import { analysisResultSchema, type AnalysisResult, type Suggestion } from "@/lib/schemas";
+
+/** Retry budget for one analysis run, with backoff between attempts. */
+const MAX_ATTEMPTS = 3;
+const BACKOFF_MS = [400, 1200];
+/** Model label recorded when the deterministic fallback produced the report. */
+const HEURISTIC_MODEL = "heuristic-fallback";
+
+const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** Transient failures worth another attempt — rate limits included. */
+function canRetry(kind: AiFailureKind): boolean {
+  return isRetryable(kind) || kind === "rate_limited";
+}
+
+
 
 const SYSTEM_PROMPT = `You are an experienced technical recruiter and ATS (applicant tracking system) specialist.
 You compare a candidate resume against a specific job description and produce a rigorous, honest evaluation.
@@ -202,7 +219,7 @@ export async function analyzeResumeAgainstJob(params: {
 
   let lastError: AiProviderError | undefined;
 
-  for (let attempt = 0; attempt < 2; attempt += 1) {
+  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
     try {
       const { output, model, providerId } = await provider.generateStructured({
         system: SYSTEM_PROMPT,
@@ -214,11 +231,33 @@ export async function analyzeResumeAgainstJob(params: {
     } catch (error) {
       if (!(error instanceof AiProviderError)) throw error;
       lastError = error;
-      if (!isRetryable(error.kind)) break;
+      if (!canRetry(error.kind)) break;
+      if (attempt < MAX_ATTEMPTS - 1) await delay(BACKOFF_MS[attempt] ?? 2000);
     }
   }
 
   const kind = lastError?.kind ?? "unavailable";
+
+  // Last resort: score deterministically so the user still gets a report
+  // instead of a dead end. Only for failures where the request itself was fine.
+  if (kind === "invalid_output" || kind === "unavailable") {
+    console.error(`[ai:${provider.id}] falling back to heuristic analysis`, { kind });
+    return {
+      result: normalizeAnalysis(
+        buildHeuristicAnalysis({
+          resumeText: params.resumeText,
+          jobTitle: params.jobTitle,
+          jobDescription: params.jobDescription,
+          metrics,
+        }),
+        metrics,
+      ),
+      model: HEURISTIC_MODEL,
+      providerId: provider.id,
+      metrics,
+    };
+  }
+
   throw new AiAnalysisError(
     lastError?.message ?? aiFailureMessage(kind),
     lastError?.status ?? 503,
