@@ -10,6 +10,8 @@ import {
   Settings,
   ShieldCheck,
   Sparkles,
+  Wand2,
+
 } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -47,8 +49,10 @@ type NavItem = { title: string; url: string; icon: typeof LayoutDashboard };
 const mainNav: NavItem[] = [
   { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
   { title: "New analysis", url: "/analyze", icon: Sparkles },
+  { title: "Optimizer", url: "/optimizer", icon: Wand2 },
   { title: "History", url: "/history", icon: History },
 ];
+
 
 const libraryNav: NavItem[] = [
   { title: "Resumes", url: "/resumes", icon: FileText },
