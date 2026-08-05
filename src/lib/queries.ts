@@ -10,7 +10,9 @@ import {
 } from "@/lib/analyses.functions";
 import { getBillingOverview } from "@/lib/billing.functions";
 import { getJobDescription, listJobDescriptions, listJobVersions } from "@/lib/jobs.functions";
+import { getOptimization, listOptimizations } from "@/lib/optimizer.functions";
 import { getMyProfile } from "@/lib/profile.functions";
+
 import { getResumePreviewData, listResumes } from "@/lib/resumes.functions";
 import { getSettingsOverview, listAuditLog } from "@/lib/settings.functions";
 import {
@@ -122,7 +124,23 @@ export const analysisDetailQuery = (id: string) =>
     retry: false,
   });
 
+export const OPTIMIZER_KEY = "optimizations";
+
+export const optimizationsQuery = queryOptions({
+  queryKey: [OPTIMIZER_KEY, "list"],
+  queryFn: () => listOptimizations(),
+});
+
+export const optimizationQuery = (id: string) =>
+  queryOptions({
+    queryKey: [OPTIMIZER_KEY, "detail", id],
+    queryFn: () => getOptimization({ data: { id } }),
+    // A missing/foreign session will never succeed — surface it immediately.
+    retry: false,
+  });
+
 export const adminOverviewQuery = queryOptions({
+
   queryKey: ["admin", "overview"],
   queryFn: () => getAdminOverview(),
 });
