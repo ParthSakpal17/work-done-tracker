@@ -85,6 +85,17 @@ export function createOpenAiCompatibleProvider(
         }
 
         const { kind, status } = kindOf(error);
+
+        // Fallback parsing path: some models ignore json_schema but happily
+        // return raw JSON in plain text. Ask once more without the schema and
+        // parse the reply ourselves before giving up.
+        if (kind === "invalid_output") {
+          const recovered = await plainJsonAttempt(provider(modelId), request);
+          if (recovered.ok) {
+            return { output: recovered.value, model: modelId, providerId: config.id };
+          }
+        }
+
         console.error(`[ai:${config.id}] structured generation failed`, {
           kind,
           status,
@@ -101,10 +112,30 @@ export function createOpenAiCompatibleProvider(
   };
 }
 
+/** Schema-free retry: request bare JSON text, then parse and validate it. */
+async function plainJsonAttempt<Schema extends z.ZodTypeAny>(
+  model: Parameters<typeof generateText>[0]["model"],
+  request: StructuredRequest<Schema>,
+): Promise<{ ok: true; value: z.infer<Schema> } | { ok: false }> {
+  try {
+    const { text } = await generateText({
+      model,
+      system: `${request.system}
+
+OUTPUT FORMAT: reply with a single minified JSON object and nothing else. No markdown, no code fences, no commentary.`,
+      prompt: request.prompt,
+    });
+    return salvage(request.schema, text);
+  } catch {
+    return { ok: false };
+  }
+}
+
 function salvage<Schema extends z.ZodTypeAny>(
   schema: Schema,
   text: string,
 ): { ok: true; value: z.infer<Schema> } | { ok: false } {
+  // Tolerate code fences and prose around the object.
   const start = text.indexOf("{");
   const end = text.lastIndexOf("}");
   if (start === -1 || end <= start) return { ok: false };
