@@ -24,6 +24,9 @@ const FACTORIES: Record<AiProviderId, Factory> = {
         "Lovable-API-Key": config.apiKey,
         "X-Lovable-AIG-SDK": "vercel-ai-sdk",
       },
+      // The gateway supports OpenAI strict json_schema; without this the model
+      // replies in prose and structured parsing fails.
+      structuredOutputs: true,
     }),
 
   openai: (config) =>
