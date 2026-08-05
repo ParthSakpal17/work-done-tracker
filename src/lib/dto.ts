@@ -138,6 +138,80 @@ export type AnalysisDetail = {
   job: JobRecord | null;
 };
 
+/* --------------------------------------------------------------- optimizer */
+
+/** Deterministic quality snapshot stamped onto every revision. */
+export type OptimizationMetrics = {
+  wordCount: number;
+  bulletCount: number;
+  quantifiedBulletRatio: number;
+  weakPhraseCount: number;
+  weakPhrases: string[];
+  readabilityScore: number;
+  actionVerbScore: number;
+  formattingScore: number;
+  grammarScore: number;
+  missingSections: string[];
+  keywordCoverage: number;
+  keywordDensity: number;
+  matchedKeywords: string[];
+  missingKeywords: string[];
+  optimizationScore: number;
+};
+
+export type RevisionRecord = {
+  id: string;
+  sessionId: string;
+  version: number;
+  /** One of RevisionAction — kept as string so the DTO stays transport-only. */
+  action: string;
+  label: string;
+  variantLabel: string;
+  content: string;
+  changes: string[];
+  keywordsAdded: string[];
+  weakWordsRemoved: string[];
+  notes: string;
+  metrics: OptimizationMetrics;
+  model: string;
+  provider: string;
+  parentRevisionId: string | null;
+  createdAt: string;
+};
+
+export type OptimizationSessionRecord = {
+  id: string;
+  resumeId: string | null;
+  jobDescriptionId: string | null;
+  title: string;
+  resumeName: string;
+  jobTitle: string;
+  currentRevisionId: string | null;
+  revisionCount: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+/** Everything the optimizer workspace renders, resolved in one round trip. */
+export type OptimizationDetail = {
+  session: OptimizationSessionRecord;
+  /** Oldest first, so version order matches the timeline. */
+  revisions: RevisionRecord[];
+  base: RevisionRecord | null;
+  current: RevisionRecord | null;
+  job: JobRecord | null;
+  /** Target keywords used for coverage and density scoring. */
+  keywords: string[];
+};
+
+/** One optimize run: the revisions it produced, plus which one is now current. */
+export type OptimizeResult = {
+  session: OptimizationSessionRecord;
+  created: RevisionRecord[];
+  current: RevisionRecord;
+};
+
+
 export type ProfileRecord = {
   id: string;
   fullName: string;

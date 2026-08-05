@@ -201,6 +201,83 @@ export const analysisResultSchema = z.object({
 });
 export type AnalysisResult = z.infer<typeof analysisResultSchema>;
 
+/* ------------------------------------------------------------- optimizer */
+
+/** AI-driven optimizer operations the user can trigger. */
+export const OPTIMIZER_ACTIONS = [
+  "rewrite_full",
+  "improve_summary",
+  "improve_experience",
+  "improve_projects",
+  "improve_skills",
+  "improve_bullets",
+  "ats_wording",
+  "remove_weak_words",
+  "keyword_density",
+  "improve_readability",
+] as const;
+export type OptimizerActionId = (typeof OPTIMIZER_ACTIONS)[number];
+
+/** Every action a stored revision can record, including non-AI provenance. */
+export const REVISION_ACTIONS = [...OPTIMIZER_ACTIONS, "base", "manual", "revert"] as const;
+export type RevisionAction = (typeof REVISION_ACTIONS)[number];
+
+/** Optional uuid — empty string means "not linked". */
+const optionalUuid = z.union([uuidSchema, z.literal("")]).default("");
+
+export const createOptimizationSchema = z.object({
+  resumeId: uuidSchema,
+  jobDescriptionId: optionalUuid,
+  title: z.string().trim().max(160).default(""),
+});
+export type CreateOptimizationInput = z.infer<typeof createOptimizationSchema>;
+
+export const optimizeSchema = z.object({
+  sessionId: uuidSchema,
+  action: z.enum(OPTIMIZER_ACTIONS),
+  /** Revision to optimise from; defaults to the session's current revision. */
+  fromRevisionId: optionalUuid,
+  /** How many alternative versions to generate in one run. */
+  variants: z.number().int().min(1).max(3).default(1),
+  instructions: z.string().trim().max(500).default(""),
+});
+export type OptimizeInput = z.infer<typeof optimizeSchema>;
+
+export const saveRevisionSchema = z.object({
+  sessionId: uuidSchema,
+  content: z
+    .string()
+    .trim()
+    .min(50, "A resume needs at least 50 characters")
+    .max(60000, "This content is too long to save"),
+  label: z.string().trim().max(120).default("Manual edit"),
+});
+export type SaveRevisionInput = z.infer<typeof saveRevisionSchema>;
+
+export const revisionTargetSchema = z.object({ sessionId: uuidSchema, revisionId: uuidSchema });
+export type RevisionTargetInput = z.infer<typeof revisionTargetSchema>;
+
+export const renameOptimizationSchema = z.object({
+  id: uuidSchema,
+  title: z.string().trim().min(1, "Name is required").max(160),
+});
+
+/** AI response shape for one optimizer run. Flat and bound-free by design. */
+export const optimizationVariantSchema = z.object({
+  label: z.string(),
+  content: z.string(),
+  changes: z.array(z.string()),
+  keywords_added: z.array(z.string()),
+  weak_words_removed: z.array(z.string()),
+  notes: z.string(),
+});
+export type OptimizationVariant = z.infer<typeof optimizationVariantSchema>;
+
+export const optimizationResultSchema = z.object({
+  variants: z.array(optimizationVariantSchema),
+});
+export type OptimizationAiResult = z.infer<typeof optimizationResultSchema>;
+
 
 export const profileSchema = z.object({
   fullName: z.string().trim().max(120).optional().or(z.literal("")),
