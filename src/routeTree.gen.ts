@@ -23,6 +23,8 @@ import { Route as AuthenticatedJobsRouteImport } from './routes/_authenticated/j
 import { Route as AuthenticatedResumesRouteImport } from './routes/_authenticated/resumes'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedAnalysisAnalysisIdRouteImport } from './routes/_authenticated/analysis.$analysisId'
+import { Route as AuthenticatedOptimizerIndexRouteImport } from './routes/_authenticated/optimizer/index'
+import { Route as AuthenticatedOptimizerSessionIdRouteImport } from './routes/_authenticated/optimizer/$sessionId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -94,6 +96,18 @@ const AuthenticatedAnalysisAnalysisIdRoute =
     path: '/analysis/$analysisId',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedOptimizerIndexRoute =
+  AuthenticatedOptimizerIndexRouteImport.update({
+    id: '/optimizer/',
+    path: '/optimizer/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedOptimizerSessionIdRoute =
+  AuthenticatedOptimizerSessionIdRouteImport.update({
+    id: '/optimizer/$sessionId',
+    path: '/optimizer/$sessionId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -109,6 +123,8 @@ export interface FileRoutesByFullPath {
   '/resumes': typeof AuthenticatedResumesRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/analysis/$analysisId': typeof AuthenticatedAnalysisAnalysisIdRoute
+  '/optimizer/$sessionId': typeof AuthenticatedOptimizerSessionIdRoute
+  '/optimizer/': typeof AuthenticatedOptimizerIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -124,6 +140,8 @@ export interface FileRoutesByTo {
   '/resumes': typeof AuthenticatedResumesRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/analysis/$analysisId': typeof AuthenticatedAnalysisAnalysisIdRoute
+  '/optimizer/$sessionId': typeof AuthenticatedOptimizerSessionIdRoute
+  '/optimizer': typeof AuthenticatedOptimizerIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -141,6 +159,8 @@ export interface FileRoutesById {
   '/_authenticated/resumes': typeof AuthenticatedResumesRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/analysis/$analysisId': typeof AuthenticatedAnalysisAnalysisIdRoute
+  '/_authenticated/optimizer/$sessionId': typeof AuthenticatedOptimizerSessionIdRoute
+  '/_authenticated/optimizer/': typeof AuthenticatedOptimizerIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -158,6 +178,8 @@ export interface FileRouteTypes {
     | '/resumes'
     | '/settings'
     | '/analysis/$analysisId'
+    | '/optimizer/$sessionId'
+    | '/optimizer/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -173,6 +195,8 @@ export interface FileRouteTypes {
     | '/resumes'
     | '/settings'
     | '/analysis/$analysisId'
+    | '/optimizer/$sessionId'
+    | '/optimizer'
   id:
     | '__root__'
     | '/'
@@ -189,6 +213,8 @@ export interface FileRouteTypes {
     | '/_authenticated/resumes'
     | '/_authenticated/settings'
     | '/_authenticated/analysis/$analysisId'
+    | '/_authenticated/optimizer/$sessionId'
+    | '/_authenticated/optimizer/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -299,6 +325,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAnalysisAnalysisIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/optimizer/': {
+      id: '/_authenticated/optimizer/'
+      path: '/optimizer'
+      fullPath: '/optimizer/'
+      preLoaderRoute: typeof AuthenticatedOptimizerIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/optimizer/$sessionId': {
+      id: '/_authenticated/optimizer/$sessionId'
+      path: '/optimizer/$sessionId'
+      fullPath: '/optimizer/$sessionId'
+      preLoaderRoute: typeof AuthenticatedOptimizerSessionIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
@@ -312,6 +352,8 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedResumesRoute: typeof AuthenticatedResumesRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
   AuthenticatedAnalysisAnalysisIdRoute: typeof AuthenticatedAnalysisAnalysisIdRoute
+  AuthenticatedOptimizerSessionIdRoute: typeof AuthenticatedOptimizerSessionIdRoute
+  AuthenticatedOptimizerIndexRoute: typeof AuthenticatedOptimizerIndexRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -324,6 +366,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedResumesRoute: AuthenticatedResumesRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
   AuthenticatedAnalysisAnalysisIdRoute: AuthenticatedAnalysisAnalysisIdRoute,
+  AuthenticatedOptimizerSessionIdRoute: AuthenticatedOptimizerSessionIdRoute,
+  AuthenticatedOptimizerIndexRoute: AuthenticatedOptimizerIndexRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
@@ -339,13 +383,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
