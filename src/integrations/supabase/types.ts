@@ -466,6 +466,134 @@ export type Database = {
         }
         Relationships: []
       }
+      optimization_revisions: {
+        Row: {
+          action: string
+          changes: Json
+          content: string
+          created_at: string
+          id: string
+          keywords_added: Json
+          label: string
+          metrics: Json
+          model: string
+          notes: string
+          parent_revision_id: string | null
+          provider: string
+          session_id: string
+          user_id: string
+          variant_label: string
+          version: number
+          weak_words_removed: Json
+        }
+        Insert: {
+          action?: string
+          changes?: Json
+          content?: string
+          created_at?: string
+          id?: string
+          keywords_added?: Json
+          label?: string
+          metrics?: Json
+          model?: string
+          notes?: string
+          parent_revision_id?: string | null
+          provider?: string
+          session_id: string
+          user_id: string
+          variant_label?: string
+          version: number
+          weak_words_removed?: Json
+        }
+        Update: {
+          action?: string
+          changes?: Json
+          content?: string
+          created_at?: string
+          id?: string
+          keywords_added?: Json
+          label?: string
+          metrics?: Json
+          model?: string
+          notes?: string
+          parent_revision_id?: string | null
+          provider?: string
+          session_id?: string
+          user_id?: string
+          variant_label?: string
+          version?: number
+          weak_words_removed?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "optimization_revisions_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "optimization_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      optimization_sessions: {
+        Row: {
+          base_content: string
+          created_at: string
+          current_revision_id: string | null
+          id: string
+          job_description_id: string | null
+          job_title: string
+          resume_id: string | null
+          resume_name: string
+          revision_count: number
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          base_content?: string
+          created_at?: string
+          current_revision_id?: string | null
+          id?: string
+          job_description_id?: string | null
+          job_title?: string
+          resume_id?: string | null
+          resume_name?: string
+          revision_count?: number
+          title?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          base_content?: string
+          created_at?: string
+          current_revision_id?: string | null
+          id?: string
+          job_description_id?: string | null
+          job_title?: string
+          resume_id?: string | null
+          resume_name?: string
+          revision_count?: number
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "optimization_sessions_job_description_id_fkey"
+            columns: ["job_description_id"]
+            isOneToOne: false
+            referencedRelation: "job_descriptions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "optimization_sessions_resume_id_fkey"
+            columns: ["resume_id"]
+            isOneToOne: false
+            referencedRelation: "resumes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       payments: {
         Row: {
           amount: number
