@@ -8,11 +8,12 @@ import { cn } from "@/lib/utils";
 type Metric = {
   label: string;
   value: number;
-  previous?: number;
-  suffix?: string;
+  previous?: number | undefined;
+  suffix?: string | undefined;
   /** Whether a higher number is an improvement. */
   higherIsBetter: boolean;
 };
+
 
 function Delta({ value, higherIsBetter }: { value: number; higherIsBetter: boolean }) {
   if (Math.abs(value) < 0.005) {
