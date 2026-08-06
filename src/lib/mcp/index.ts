@@ -26,5 +26,6 @@ export default defineMcp({
     listAnalysesTool,
     getAnalysisTool,
     createJobDescriptionTool,
-  ],
+  ] as unknown as Parameters<typeof defineMcp>[0]["tools"],
+
 });
