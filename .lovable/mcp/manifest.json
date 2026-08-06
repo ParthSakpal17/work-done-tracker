@@ -1,0 +1,167 @@
+{
+  "version": 1,
+  "sdk_version": "0.26.1",
+  "path": "/mcp",
+  "auth": {
+    "type": "oauth",
+    "issuer": "https://hiqhaqjqbcuyxdhgxlkb.supabase.co/auth/v1",
+    "accepted_audiences": [
+      "authenticated"
+    ]
+  },
+  "mcp": {
+    "server": {
+      "name": "resumerank-ai",
+      "version": "0.1.0",
+      "title": "ResumeRank AI"
+    },
+    "tools": [
+      {
+        "name": "list_resumes",
+        "title": "List resumes",
+        "description": "List the signed-in user's uploaded resumes, newest first.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "properties": {
+            "limit": {
+              "description": "Maximum resumes to return (default 20, max 100).",
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "search": {
+              "description": "Optional case-insensitive title or file name filter.",
+              "type": "string"
+            }
+          }
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "list_job_descriptions",
+        "title": "List job descriptions",
+        "description": "List the signed-in user's saved job descriptions, newest first.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "properties": {
+            "limit": {
+              "description": "Maximum jobs to return (default 20, max 100).",
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "search": {
+              "description": "Optional case-insensitive title or company filter.",
+              "type": "string"
+            },
+            "includeArchived": {
+              "description": "Include archived jobs (default false).",
+              "type": "boolean"
+            }
+          }
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "list_analyses",
+        "title": "List resume analyses",
+        "description": "List the signed-in user's resume-vs-job analyses with their headline scores, newest first.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "properties": {
+            "limit": {
+              "description": "Maximum analyses to return (default 20, max 100).",
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "favoritesOnly": {
+              "description": "Only return favorited analyses.",
+              "type": "boolean"
+            }
+          }
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "get_analysis",
+        "title": "Get analysis report",
+        "description": "Fetch one full analysis report: every score, matched and missing keywords, weak sections and prioritised suggestions.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "properties": {
+            "analysisId": {
+              "type": "string",
+              "description": "The analysis id (UUID)."
+            }
+          },
+          "required": [
+            "analysisId"
+          ]
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "create_job_description",
+        "title": "Save a job description",
+        "description": "Save a new job description for the signed-in user so it can be used for a resume analysis.",
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "description": "Job title."
+            },
+            "company": {
+              "description": "Hiring company.",
+              "type": "string"
+            },
+            "description": {
+              "type": "string",
+              "description": "Full job description text."
+            },
+            "location": {
+              "description": "Job location.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "title",
+            "description"
+          ]
+        },
+        "outputSchema": null
+      }
+    ]
+  }
+}
