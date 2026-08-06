@@ -459,9 +459,8 @@ export const auditLogQuerySchema = z.object({
 export type AuditLogQuery = z.infer<typeof auditLogQuerySchema>;
 
 export const deleteAccountSchema = z.object({
-  confirmation: z.literal("DELETE", {
-    errorMap: () => ({ message: 'Type DELETE to confirm' }),
-  }),
+  confirmation: z.literal("DELETE", { message: "Type DELETE to confirm" }),
+
   reason: z.string().trim().max(300).default(""),
 });
 export type DeleteAccountInput = z.infer<typeof deleteAccountSchema>;
