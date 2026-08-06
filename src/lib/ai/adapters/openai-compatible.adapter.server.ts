@@ -76,7 +76,7 @@ export function createOpenAiCompatibleProvider(
           prompt: request.prompt,
           output: Output.object({ schema: request.schema }),
         });
-        return { output, model: modelId, providerId: config.id };
+        return { output: output as z.infer<Schema>, model: modelId, providerId: config.id };
       } catch (error) {
         // A schema-mismatch response still carries the raw text; try to salvage it.
         if (NoObjectGeneratedError.isInstance(error) && error.text) {
