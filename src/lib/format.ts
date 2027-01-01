@@ -41,7 +41,8 @@ export function downloadBase64(base64: string, fileName: string, mimeType = "app
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();
-  URL.revokeObjectURL(url);
+  // Revoked late: some browsers cancel the download if the link is released at once.
+  setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
 
 /** Triggers a client download for in-memory text (JSON exports, CSV, …). */
@@ -53,7 +54,8 @@ export function downloadText(text: string, fileName: string, mimeType = "applica
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();
-  URL.revokeObjectURL(url);
+  // Revoked late: some browsers cancel the download if the link is released at once.
+  setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
 
 /** Filesystem-safe slug used for generated file names. */
