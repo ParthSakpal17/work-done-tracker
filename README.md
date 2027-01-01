@@ -14,7 +14,7 @@ ResumeRank AI helps candidates understand how well a resume matches a job descri
 ![Bun](https://img.shields.io/badge/Bun-package_manager-000000?logo=bun&logoColor=white)
 ![MCP](https://img.shields.io/badge/MCP-OAuth_server-6E56CF)
 
-[Live Application](https://work-done-tracker.lovable.app) · [GitHub Repository](https://github.com/ParthSakpal17/resumerank-ai) · [Architecture](./docs/architecture.md) · [Author](https://github.com/ParthSakpal17) · [LinkedIn](https://www.linkedin.com/in/parth-sakpal-694125357/)
+[Live Application](https://resumerank.lovable.app) · [GitHub Repository](https://github.com/ParthSakpal17/resumerank-ai) · [Architecture](./docs/architecture.md) · [Author](https://github.com/ParthSakpal17) · [LinkedIn](https://www.linkedin.com/in/parth-sakpal-694125357/)
 
 ---
 
@@ -239,7 +239,7 @@ Private AI credentials are server-only and must never use a `VITE_` prefix.
 ResumeRank AI exposes an OAuth-protected MCP server at `/mcp`. On the live application, the endpoint is:
 
 ```text
-https://work-done-tracker.lovable.app/mcp
+https://resumerank.lovable.app/mcp
 ```
 
 Each tool runs in the context of the connected user, so users can access only their own permitted data.
