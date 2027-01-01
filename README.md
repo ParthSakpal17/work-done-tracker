@@ -4,7 +4,17 @@
 
 ResumeRank AI helps candidates understand how well a resume matches a job description. It combines document management, structured AI analysis, actionable recommendations, revision tracking, and agent integrations in one full-stack SaaS application.
 
-[Live Application](https://work-done-tracker.lovable.app) · [GitHub Repository](https://github.com/ParthSakpal17/resumerank-ai) · [Author](https://github.com/ParthSakpal17)
+![TanStack Start](https://img.shields.io/badge/TanStack_Start-v1-FF4154?logo=reactquery&logoColor=white)
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-06B6D4?logo=tailwindcss&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Lovable_Cloud-4169E1?logo=postgresql&logoColor=white)
+![Zod](https://img.shields.io/badge/Zod-4-3E67B1?logo=zod&logoColor=white)
+![Bun](https://img.shields.io/badge/Bun-package_manager-000000?logo=bun&logoColor=white)
+![MCP](https://img.shields.io/badge/MCP-OAuth_server-6E56CF)
+
+[Live Application](https://work-done-tracker.lovable.app) · [GitHub Repository](https://github.com/ParthSakpal17/resumerank-ai) · [Architecture](./docs/architecture.md) · [Author](https://github.com/ParthSakpal17) · [LinkedIn](https://www.linkedin.com/in/parth-sakpal-694125357/)
 
 ---
 
@@ -95,18 +105,35 @@ The application is built with **TanStack Start**, **React 19**, **TypeScript**, 
 
 ## Screenshots
 
-The entries below are **intentional placeholders**. No screenshot paths are assumed or invented; replace them with real captures from the current application when available.
+Captured from the running application with a temporary test account and fictional sample data.
 
-| Screen | Placeholder |
-| --- | --- |
-| Dashboard | **Screenshot placeholder:** add the signed-in dashboard with usage and recent analyses. |
-| Resume Management | **Screenshot placeholder:** add the resume gallery or list view. |
-| Analysis Workflow | **Screenshot placeholder:** add the resume/job selection and analysis progress workflow. |
-| Analysis Report | **Screenshot placeholder:** add the scorecard, keyword gaps, and recommendations report. |
-| Resume Optimizer | **Screenshot placeholder:** add the side-by-side optimization workspace. |
-| Analysis History | **Screenshot placeholder:** add the history and comparison interface. |
-| Billing | **Screenshot placeholder:** add the plans and subscription interface. |
-| Admin Dashboard | **Screenshot placeholder:** add the platform metrics and user activity view. |
+### Dashboard
+
+![Dashboard with the latest match score, monthly usage and recent analyses](./screenshots/dashboard.png)
+
+### Resume Management
+
+![Resume library with upload area, search, filters and resume cards](./screenshots/resumes.png)
+
+### Job Descriptions
+
+![Job description library with extracted keywords](./screenshots/jobs.png)
+
+### AI Analysis Report
+
+![Analysis report with ATS score, overview, strengths and weaknesses](./screenshots/analysis-report.png)
+
+### Resume Optimizer
+
+![Optimizer workspace with the working copy, keyword changes and rewrite actions](./screenshots/optimizer.png)
+
+### Analysis History
+
+![Analysis history timeline with filters and scores](./screenshots/history.png)
+
+### Billing
+
+![Billing page with plan, usage, credits and plan comparison](./screenshots/billing.png)
 
 ## Technology Stack
 
@@ -124,6 +151,8 @@ The entries below are **intentional placeholders**. No screenshot paths are assu
 | Tooling | Bun, ESLint, Prettier |
 
 ## Architecture Overview
+
+> A full write-up with diagrams is in [docs/architecture.md](./docs/architecture.md).
 
 The project separates presentation, business logic, and persistence. UI code does not directly contain database business rules; server functions validate requests and delegate to services, while repositories own data access.
 
@@ -300,6 +329,7 @@ Additional server-side AI settings are resolved by `src/config/server.config.ts`
 
 - **Real payments are not configured.** The billing interface, plan catalog, service logic, and provider abstraction are present, but live charging and production subscription activation require a configured payment provider.
 - **Automated tests are not yet implemented.** The repository currently has no test suite or `test` script.
+- **Lint does not pass yet.** `bun run lint` currently reports formatting differences across the codebase (fixable with `bun run format`) plus a small number of code-style findings. The production build (`bun run build`) succeeds.
 - **CI workflow is pending.** No GitHub Actions workflow is currently included for automated linting, type checking, building, or testing.
 - **Improvement checklist persistence is browser-only.** Checklist completion is stored in the browser's local storage and is not synchronized across browsers or devices.
 
